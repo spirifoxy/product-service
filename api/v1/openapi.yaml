@@ -1,0 +1,54 @@
+openapi: 3.0.0
+info:
+  version: 1.0.0
+  title: Product service API
+  description: REST API for manipulation with products and reviews
+paths:
+  /products:
+    get:
+      summary: List products
+      description: Returns list of all the available products
+      operationId: V1ProductsList
+      responses:
+        200:
+          $ref: '#/components/responses/ProductsResponse'
+components:
+  schemas:
+    Product:
+      type: object
+      required:
+        - id
+        - name
+        - description
+        - priceCents
+        # - reviews
+        - rating
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        description:
+          type: string
+        priceCents:
+          type: integer
+          format: int64
+        # reviews: TODO
+        rating:
+          type: number
+          format: float
+  responses:
+    ProductsResponse:
+      description: Response with all the products avilable in the system
+      content:
+        application/json:
+          schema:
+            type: object
+            description: List of products
+            properties:
+              products:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Product'
+

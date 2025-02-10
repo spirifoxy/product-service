@@ -1,0 +1,3 @@
+package: _gen
+generate:
+  models: true
