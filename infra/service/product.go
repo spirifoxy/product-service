@@ -2,8 +2,7 @@ package service
 
 import (
 	"context"
-	"database/sql"
-	"errors"
+	"time"
 
 	"github.com/spirifoxy/product-service/domain"
 )
@@ -22,9 +21,6 @@ func NewProductService(
 
 func (s *ProductService) GetProduct(ctx context.Context, id int64) (domain.Product, error) {
 	product, err := s.productRepo.GetByID(ctx, id)
-	if errors.Is(err, sql.ErrNoRows) {
-		return product, domain.NewNotFoundError("product not found")
-	}
 	if err != nil {
 		return product, err
 	}
@@ -39,4 +35,20 @@ func (s *ProductService) ListProducts(ctx context.Context, offset, limit int) ([
 	}
 
 	return products, nil
+}
+
+func (s *ProductService) CreateProduct(ctx context.Context, product *domain.Product) error {
+	now := time.Now()
+	product.CreatedAt = now
+	product.UpdatedAt = now
+	return s.productRepo.Create(ctx, product)
+}
+
+func (s *ProductService) UpdateProduct(ctx context.Context, product *domain.Product) error {
+	product.UpdatedAt = time.Now()
+	return s.productRepo.Update(ctx, product)
+}
+
+func (s *ProductService) DeleteProduct(ctx context.Context, id int64) error {
+	return s.productRepo.Delete(ctx, id)
 }

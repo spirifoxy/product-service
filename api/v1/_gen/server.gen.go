@@ -19,9 +19,18 @@ type ServerInterface interface {
 	// Returns list of all the available products
 	// (GET /products)
 	V1ProductsList(ctx echo.Context, params V1ProductsListParams) error
+	// Creates a new product
+	// (POST /products)
+	V1ProductCreate(ctx echo.Context) error
+	// Delete product by ID
+	// (DELETE /products/{productId})
+	V1ProductDelete(ctx echo.Context, productId ProductID) error
 	// Returns product by ID
 	// (GET /products/{productId})
-	V1ProductGet(ctx echo.Context, productId int64) error
+	V1ProductGet(ctx echo.Context, productId ProductID) error
+	// Edit product by ID
+	// (PUT /products/{productId})
+	V1ProductEdit(ctx echo.Context, productId ProductID) error
 }
 
 // ServerInterfaceWrapper converts echo contexts to parameters.
@@ -54,11 +63,36 @@ func (w *ServerInterfaceWrapper) V1ProductsList(ctx echo.Context) error {
 	return err
 }
 
+// V1ProductCreate converts echo context to params.
+func (w *ServerInterfaceWrapper) V1ProductCreate(ctx echo.Context) error {
+	var err error
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.V1ProductCreate(ctx)
+	return err
+}
+
+// V1ProductDelete converts echo context to params.
+func (w *ServerInterfaceWrapper) V1ProductDelete(ctx echo.Context) error {
+	var err error
+	// ------------- Path parameter "productId" -------------
+	var productId ProductID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "productId", ctx.Param("productId"), &productId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter productId: %s", err))
+	}
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.V1ProductDelete(ctx, productId)
+	return err
+}
+
 // V1ProductGet converts echo context to params.
 func (w *ServerInterfaceWrapper) V1ProductGet(ctx echo.Context) error {
 	var err error
 	// ------------- Path parameter "productId" -------------
-	var productId int64
+	var productId ProductID
 
 	err = runtime.BindStyledParameterWithOptions("simple", "productId", ctx.Param("productId"), &productId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true})
 	if err != nil {
@@ -67,6 +101,22 @@ func (w *ServerInterfaceWrapper) V1ProductGet(ctx echo.Context) error {
 
 	// Invoke the callback with all the unmarshaled arguments
 	err = w.Handler.V1ProductGet(ctx, productId)
+	return err
+}
+
+// V1ProductEdit converts echo context to params.
+func (w *ServerInterfaceWrapper) V1ProductEdit(ctx echo.Context) error {
+	var err error
+	// ------------- Path parameter "productId" -------------
+	var productId ProductID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "productId", ctx.Param("productId"), &productId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter productId: %s", err))
+	}
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.V1ProductEdit(ctx, productId)
 	return err
 }
 
@@ -99,8 +149,15 @@ func RegisterHandlersWithBaseURL(router EchoRouter, si ServerInterface, baseURL 
 	}
 
 	router.GET(baseURL+"/products", wrapper.V1ProductsList)
+	router.POST(baseURL+"/products", wrapper.V1ProductCreate)
+	router.DELETE(baseURL+"/products/:productId", wrapper.V1ProductDelete)
 	router.GET(baseURL+"/products/:productId", wrapper.V1ProductGet)
+	router.PUT(baseURL+"/products/:productId", wrapper.V1ProductEdit)
 
+}
+
+type ErrorResponseJSONResponse struct {
+	Message string `json:"message"`
 }
 
 type ProductResponseJSONResponse Product
@@ -126,8 +183,79 @@ func (response V1ProductsList200JSONResponse) VisitV1ProductsListResponse(w http
 	return json.NewEncoder(w).Encode(response)
 }
 
+type V1ProductsList500JSONResponse struct{ ErrorResponseJSONResponse }
+
+func (response V1ProductsList500JSONResponse) VisitV1ProductsListResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type V1ProductCreateRequestObject struct {
+	Body *V1ProductCreateJSONRequestBody
+}
+
+type V1ProductCreateResponseObject interface {
+	VisitV1ProductCreateResponse(w http.ResponseWriter) error
+}
+
+type V1ProductCreate200JSONResponse struct{ ProductResponseJSONResponse }
+
+func (response V1ProductCreate200JSONResponse) VisitV1ProductCreateResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type V1ProductCreate500JSONResponse struct{ ErrorResponseJSONResponse }
+
+func (response V1ProductCreate500JSONResponse) VisitV1ProductCreateResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type V1ProductDeleteRequestObject struct {
+	ProductId ProductID `json:"productId"`
+}
+
+type V1ProductDeleteResponseObject interface {
+	VisitV1ProductDeleteResponse(w http.ResponseWriter) error
+}
+
+type V1ProductDelete204Response struct {
+}
+
+func (response V1ProductDelete204Response) VisitV1ProductDeleteResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type V1ProductDelete404JSONResponse struct{ ErrorResponseJSONResponse }
+
+func (response V1ProductDelete404JSONResponse) VisitV1ProductDeleteResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type V1ProductDelete500JSONResponse struct {
+	Message string `json:"message"`
+}
+
+func (response V1ProductDelete500JSONResponse) VisitV1ProductDeleteResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
 type V1ProductGetRequestObject struct {
-	ProductId int64 `json:"productId"`
+	ProductId ProductID `json:"productId"`
 }
 
 type V1ProductGetResponseObject interface {
@@ -143,14 +271,81 @@ func (response V1ProductGet200JSONResponse) VisitV1ProductGetResponse(w http.Res
 	return json.NewEncoder(w).Encode(response)
 }
 
+type V1ProductGet404JSONResponse struct{ ErrorResponseJSONResponse }
+
+func (response V1ProductGet404JSONResponse) VisitV1ProductGetResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type V1ProductGet500JSONResponse struct {
+	Message string `json:"message"`
+}
+
+func (response V1ProductGet500JSONResponse) VisitV1ProductGetResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type V1ProductEditRequestObject struct {
+	ProductId ProductID `json:"productId"`
+	Body      *V1ProductEditJSONRequestBody
+}
+
+type V1ProductEditResponseObject interface {
+	VisitV1ProductEditResponse(w http.ResponseWriter) error
+}
+
+type V1ProductEdit200JSONResponse struct{ ProductResponseJSONResponse }
+
+func (response V1ProductEdit200JSONResponse) VisitV1ProductEditResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type V1ProductEdit404JSONResponse struct{ ErrorResponseJSONResponse }
+
+func (response V1ProductEdit404JSONResponse) VisitV1ProductEditResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type V1ProductEdit500JSONResponse struct {
+	Message string `json:"message"`
+}
+
+func (response V1ProductEdit500JSONResponse) VisitV1ProductEditResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
 	// Returns list of all the available products
 	// (GET /products)
 	V1ProductsList(ctx context.Context, request V1ProductsListRequestObject) (V1ProductsListResponseObject, error)
+	// Creates a new product
+	// (POST /products)
+	V1ProductCreate(ctx context.Context, request V1ProductCreateRequestObject) (V1ProductCreateResponseObject, error)
+	// Delete product by ID
+	// (DELETE /products/{productId})
+	V1ProductDelete(ctx context.Context, request V1ProductDeleteRequestObject) (V1ProductDeleteResponseObject, error)
 	// Returns product by ID
 	// (GET /products/{productId})
 	V1ProductGet(ctx context.Context, request V1ProductGetRequestObject) (V1ProductGetResponseObject, error)
+	// Edit product by ID
+	// (PUT /products/{productId})
+	V1ProductEdit(ctx context.Context, request V1ProductEditRequestObject) (V1ProductEditResponseObject, error)
 }
 
 type StrictHandlerFunc = strictecho.StrictEchoHandlerFunc
@@ -190,8 +385,62 @@ func (sh *strictHandler) V1ProductsList(ctx echo.Context, params V1ProductsListP
 	return nil
 }
 
+// V1ProductCreate operation middleware
+func (sh *strictHandler) V1ProductCreate(ctx echo.Context) error {
+	var request V1ProductCreateRequestObject
+
+	var body V1ProductCreateJSONRequestBody
+	if err := ctx.Bind(&body); err != nil {
+		return err
+	}
+	request.Body = &body
+
+	handler := func(ctx echo.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.V1ProductCreate(ctx.Request().Context(), request.(V1ProductCreateRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "V1ProductCreate")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		return err
+	} else if validResponse, ok := response.(V1ProductCreateResponseObject); ok {
+		return validResponse.VisitV1ProductCreateResponse(ctx.Response())
+	} else if response != nil {
+		return fmt.Errorf("unexpected response type: %T", response)
+	}
+	return nil
+}
+
+// V1ProductDelete operation middleware
+func (sh *strictHandler) V1ProductDelete(ctx echo.Context, productId ProductID) error {
+	var request V1ProductDeleteRequestObject
+
+	request.ProductId = productId
+
+	handler := func(ctx echo.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.V1ProductDelete(ctx.Request().Context(), request.(V1ProductDeleteRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "V1ProductDelete")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		return err
+	} else if validResponse, ok := response.(V1ProductDeleteResponseObject); ok {
+		return validResponse.VisitV1ProductDeleteResponse(ctx.Response())
+	} else if response != nil {
+		return fmt.Errorf("unexpected response type: %T", response)
+	}
+	return nil
+}
+
 // V1ProductGet operation middleware
-func (sh *strictHandler) V1ProductGet(ctx echo.Context, productId int64) error {
+func (sh *strictHandler) V1ProductGet(ctx echo.Context, productId ProductID) error {
 	var request V1ProductGetRequestObject
 
 	request.ProductId = productId
@@ -209,6 +458,37 @@ func (sh *strictHandler) V1ProductGet(ctx echo.Context, productId int64) error {
 		return err
 	} else if validResponse, ok := response.(V1ProductGetResponseObject); ok {
 		return validResponse.VisitV1ProductGetResponse(ctx.Response())
+	} else if response != nil {
+		return fmt.Errorf("unexpected response type: %T", response)
+	}
+	return nil
+}
+
+// V1ProductEdit operation middleware
+func (sh *strictHandler) V1ProductEdit(ctx echo.Context, productId ProductID) error {
+	var request V1ProductEditRequestObject
+
+	request.ProductId = productId
+
+	var body V1ProductEditJSONRequestBody
+	if err := ctx.Bind(&body); err != nil {
+		return err
+	}
+	request.Body = &body
+
+	handler := func(ctx echo.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.V1ProductEdit(ctx.Request().Context(), request.(V1ProductEditRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "V1ProductEdit")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		return err
+	} else if validResponse, ok := response.(V1ProductEditResponseObject); ok {
+		return validResponse.VisitV1ProductEditResponse(ctx.Response())
 	} else if response != nil {
 		return fmt.Errorf("unexpected response type: %T", response)
 	}

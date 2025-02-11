@@ -12,6 +12,21 @@ type Product struct {
 	Rating      float32 `json:"rating"`
 }
 
+// ProductEditRequest defines model for ProductEditRequest.
+type ProductEditRequest struct {
+	Description string `json:"description"`
+	Name        string `json:"name"`
+	PriceCents  int64  `json:"priceCents"`
+}
+
+// ProductID defines model for ProductID.
+type ProductID = int64
+
+// ErrorResponse defines model for ErrorResponse.
+type ErrorResponse struct {
+	Message string `json:"message"`
+}
+
 // ProductResponse defines model for ProductResponse.
 type ProductResponse = Product
 
@@ -25,3 +40,9 @@ type V1ProductsListParams struct {
 	Offset *int `form:"offset,omitempty" json:"offset,omitempty"`
 	Limit  *int `form:"limit,omitempty" json:"limit,omitempty"`
 }
+
+// V1ProductCreateJSONRequestBody defines body for V1ProductCreate for application/json ContentType.
+type V1ProductCreateJSONRequestBody = ProductEditRequest
+
+// V1ProductEditJSONRequestBody defines body for V1ProductEdit for application/json ContentType.
+type V1ProductEditJSONRequestBody = ProductEditRequest

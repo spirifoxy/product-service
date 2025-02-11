@@ -7,7 +7,59 @@ package dbgen
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
+
+const createProduct = `-- name: CreateProduct :one
+INSERT INTO products (
+    name,
+    description,
+    price_cents,
+    created_at,
+    updated_at
+) VALUES (
+    $1, $2, $3, $4, $5
+) RETURNING id, name, description, price_cents, created_at, updated_at
+`
+
+type CreateProductParams struct {
+	Name        string
+	Description string
+	PriceCents  int64
+	CreatedAt   pgtype.Timestamp
+	UpdatedAt   pgtype.Timestamp
+}
+
+func (q *Queries) CreateProduct(ctx context.Context, arg CreateProductParams) (Product, error) {
+	row := q.db.QueryRow(ctx, createProduct,
+		arg.Name,
+		arg.Description,
+		arg.PriceCents,
+		arg.CreatedAt,
+		arg.UpdatedAt,
+	)
+	var i Product
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Description,
+		&i.PriceCents,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const deleteProduct = `-- name: DeleteProduct :exec
+DELETE FROM products
+WHERE id = $1
+`
+
+func (q *Queries) DeleteProduct(ctx context.Context, id int64) error {
+	_, err := q.db.Exec(ctx, deleteProduct, id)
+	return err
+}
 
 const getProductByID = `-- name: GetProductByID :one
 SELECT id, name, description, price_cents, created_at, updated_at FROM products
@@ -65,4 +117,42 @@ func (q *Queries) ListProducts(ctx context.Context, arg ListProductsParams) ([]P
 		return nil, err
 	}
 	return items, nil
+}
+
+const updateProduct = `-- name: UpdateProduct :one
+UPDATE products
+SET name = $2,
+    description = $3,
+    price_cents = $4,
+    updated_at = $5
+WHERE id = $1
+RETURNING id, name, description, price_cents, created_at, updated_at
+`
+
+type UpdateProductParams struct {
+	ID          int64
+	Name        string
+	Description string
+	PriceCents  int64
+	UpdatedAt   pgtype.Timestamp
+}
+
+func (q *Queries) UpdateProduct(ctx context.Context, arg UpdateProductParams) (Product, error) {
+	row := q.db.QueryRow(ctx, updateProduct,
+		arg.ID,
+		arg.Name,
+		arg.Description,
+		arg.PriceCents,
+		arg.UpdatedAt,
+	)
+	var i Product
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Description,
+		&i.PriceCents,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
 }
