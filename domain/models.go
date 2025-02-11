@@ -6,7 +6,7 @@ type Product struct {
 	ID          int64
 	Name        string
 	Description string
-	Price       float64
+	PriceCents  int64
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
 }

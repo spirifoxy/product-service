@@ -42,6 +42,6 @@ services:
       db:
         condition: service_healthy
     volumes:
-      - ./migrations/:/migrations
+      - ./sql/migrations/:/migrations
 volumes:
   postgres_data:

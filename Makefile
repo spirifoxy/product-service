@@ -8,10 +8,15 @@ install-tools:
 	go install github.com/sqlc-dev/sqlc/cmd/sqlc@${SQLC_VERSION}
 	curl -sSf https://atlasgo.sh | sh
 
-# Compose up
-.PHONY: up
-up:
-	docker-compose up
+# Generate SQLC code
+.PHONY: sqlc
+sqlc:
+	sqlc generate
+
+# Compose up, build images
+.PHONY: upb
+upb:
+	docker-compose up --build
 
 # Compose down, remove volumes
 .PHONY: downv
@@ -22,8 +27,8 @@ downv:
 .PHONY: migrate-create
 migrate-create:
 	atlas migrate diff $(name) \
-		--dir "file://migrations" \
-		--to "file://schema/schema.sql" \
+		--dir "file://sql/migrations" \
+		--to "file://sql/schema/schema.sql" \
 		--dev-url "docker://postgres/17"
 
 # Generate server and models for v1  
