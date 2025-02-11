@@ -45,6 +45,8 @@ components:
         application/json:
           schema:
             type: object
+            required:
+              - products
             description: List of products
             properties:
               products:

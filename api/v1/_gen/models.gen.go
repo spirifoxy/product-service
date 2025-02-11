@@ -14,5 +14,5 @@ type Product struct {
 
 // ProductsResponse List of products
 type ProductsResponse struct {
-	Products *[]Product `json:"products,omitempty"`
+	Products []Product `json:"products"`
 }

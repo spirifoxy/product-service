@@ -67,7 +67,7 @@ func RegisterHandlersWithBaseURL(router EchoRouter, si ServerInterface, baseURL 
 }
 
 type ProductsResponseJSONResponse struct {
-	Products *[]Product `json:"products,omitempty"`
+	Products []Product `json:"products"`
 }
 
 type V1ProductsListRequestObject struct {
