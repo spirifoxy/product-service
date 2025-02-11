@@ -10,14 +10,18 @@ import (
 	"net/http"
 
 	"github.com/labstack/echo/v4"
+	"github.com/oapi-codegen/runtime"
 	strictecho "github.com/oapi-codegen/runtime/strictmiddleware/echo"
 )
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
-	// List products
+	// Returns list of all the available products
 	// (GET /products)
-	V1ProductsList(ctx echo.Context) error
+	V1ProductsList(ctx echo.Context, params V1ProductsListParams) error
+	// Returns product by ID
+	// (GET /products/{productId})
+	V1ProductGet(ctx echo.Context, productId int64) error
 }
 
 // ServerInterfaceWrapper converts echo contexts to parameters.
@@ -29,8 +33,40 @@ type ServerInterfaceWrapper struct {
 func (w *ServerInterfaceWrapper) V1ProductsList(ctx echo.Context) error {
 	var err error
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params V1ProductsListParams
+	// ------------- Optional query parameter "offset" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "offset", ctx.QueryParams(), &params.Offset)
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter offset: %s", err))
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "limit", ctx.QueryParams(), &params.Limit)
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter limit: %s", err))
+	}
+
 	// Invoke the callback with all the unmarshaled arguments
-	err = w.Handler.V1ProductsList(ctx)
+	err = w.Handler.V1ProductsList(ctx, params)
+	return err
+}
+
+// V1ProductGet converts echo context to params.
+func (w *ServerInterfaceWrapper) V1ProductGet(ctx echo.Context) error {
+	var err error
+	// ------------- Path parameter "productId" -------------
+	var productId int64
+
+	err = runtime.BindStyledParameterWithOptions("simple", "productId", ctx.Param("productId"), &productId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter productId: %s", err))
+	}
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.V1ProductGet(ctx, productId)
 	return err
 }
 
@@ -63,14 +99,18 @@ func RegisterHandlersWithBaseURL(router EchoRouter, si ServerInterface, baseURL 
 	}
 
 	router.GET(baseURL+"/products", wrapper.V1ProductsList)
+	router.GET(baseURL+"/products/:productId", wrapper.V1ProductGet)
 
 }
+
+type ProductResponseJSONResponse Product
 
 type ProductsResponseJSONResponse struct {
 	Products []Product `json:"products"`
 }
 
 type V1ProductsListRequestObject struct {
+	Params V1ProductsListParams
 }
 
 type V1ProductsListResponseObject interface {
@@ -86,11 +126,31 @@ func (response V1ProductsList200JSONResponse) VisitV1ProductsListResponse(w http
 	return json.NewEncoder(w).Encode(response)
 }
 
+type V1ProductGetRequestObject struct {
+	ProductId int64 `json:"productId"`
+}
+
+type V1ProductGetResponseObject interface {
+	VisitV1ProductGetResponse(w http.ResponseWriter) error
+}
+
+type V1ProductGet200JSONResponse struct{ ProductResponseJSONResponse }
+
+func (response V1ProductGet200JSONResponse) VisitV1ProductGetResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
-	// List products
+	// Returns list of all the available products
 	// (GET /products)
 	V1ProductsList(ctx context.Context, request V1ProductsListRequestObject) (V1ProductsListResponseObject, error)
+	// Returns product by ID
+	// (GET /products/{productId})
+	V1ProductGet(ctx context.Context, request V1ProductGetRequestObject) (V1ProductGetResponseObject, error)
 }
 
 type StrictHandlerFunc = strictecho.StrictEchoHandlerFunc
@@ -106,8 +166,10 @@ type strictHandler struct {
 }
 
 // V1ProductsList operation middleware
-func (sh *strictHandler) V1ProductsList(ctx echo.Context) error {
+func (sh *strictHandler) V1ProductsList(ctx echo.Context, params V1ProductsListParams) error {
 	var request V1ProductsListRequestObject
+
+	request.Params = params
 
 	handler := func(ctx echo.Context, request interface{}) (interface{}, error) {
 		return sh.ssi.V1ProductsList(ctx.Request().Context(), request.(V1ProductsListRequestObject))
@@ -122,6 +184,31 @@ func (sh *strictHandler) V1ProductsList(ctx echo.Context) error {
 		return err
 	} else if validResponse, ok := response.(V1ProductsListResponseObject); ok {
 		return validResponse.VisitV1ProductsListResponse(ctx.Response())
+	} else if response != nil {
+		return fmt.Errorf("unexpected response type: %T", response)
+	}
+	return nil
+}
+
+// V1ProductGet operation middleware
+func (sh *strictHandler) V1ProductGet(ctx echo.Context, productId int64) error {
+	var request V1ProductGetRequestObject
+
+	request.ProductId = productId
+
+	handler := func(ctx echo.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.V1ProductGet(ctx.Request().Context(), request.(V1ProductGetRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "V1ProductGet")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		return err
+	} else if validResponse, ok := response.(V1ProductGetResponseObject); ok {
+		return validResponse.VisitV1ProductGetResponse(ctx.Response())
 	} else if response != nil {
 		return fmt.Errorf("unexpected response type: %T", response)
 	}

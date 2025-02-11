@@ -12,7 +12,16 @@ type Product struct {
 	Rating      float32 `json:"rating"`
 }
 
+// ProductResponse defines model for ProductResponse.
+type ProductResponse = Product
+
 // ProductsResponse List of products
 type ProductsResponse struct {
 	Products []Product `json:"products"`
+}
+
+// V1ProductsListParams defines parameters for V1ProductsList.
+type V1ProductsListParams struct {
+	Offset *int `form:"offset,omitempty" json:"offset,omitempty"`
+	Limit  *int `form:"limit,omitempty" json:"limit,omitempty"`
 }

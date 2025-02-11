@@ -6,12 +6,34 @@ info:
 paths:
   /products:
     get:
-      summary: List products
-      description: Returns list of all the available products
+      summary: Returns list of all the available products
       operationId: V1ProductsList
+      parameters:
+        - name: offset
+          in: query
+          schema:
+            type: integer
+        - name: limit
+          in: query
+          schema:
+            type: integer
       responses:
         200:
           $ref: '#/components/responses/ProductsResponse'
+  /products/{productId}:
+    get:
+      summary: Returns product by ID
+      operationId: V1ProductGet
+      parameters:
+        - name: productId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        200:
+          $ref: '#/components/responses/ProductResponse'
 components:
   schemas:
     Product:
@@ -53,4 +75,9 @@ components:
                 type: array
                 items:
                   $ref: '#/components/schemas/Product'
-
+    ProductResponse:
+      description: Response with all the products avilable in the system
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Product'

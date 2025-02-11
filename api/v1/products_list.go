@@ -10,11 +10,21 @@ import (
 )
 
 func (c Controller) V1ProductsList(ctx context.Context, request _gen.V1ProductsListRequestObject) (_gen.V1ProductsListResponseObject, error) {
-	// TODO make offset and lim parameters
 	offset := 0
-	limit := 100
+	if request.Params.Offset != nil {
+		offset = *request.Params.Offset
+	}
 
-	products, err := c.productService.ListProducts(ctx, offset, limit)
+	limit := 100
+	if request.Params.Limit != nil {
+		limit = *request.Params.Limit
+	}
+
+	products, err := c.productService.ListProducts(
+		ctx,
+		offset,
+		limit,
+	)
 	if err != nil {
 		return nil, echo.NewHTTPError(http.StatusInternalServerError, err.Error())
 	}

@@ -1,6 +1,8 @@
 package main
 
 import (
+	"fmt"
+
 	"github.com/labstack/echo/v4"
 	"github.com/spirifoxy/product-service/api"
 	v1 "github.com/spirifoxy/product-service/api/v1"
@@ -14,6 +16,13 @@ func main() {
 	postgresRepo := repository.NewPostgresRepository(
 		"postgres://postgres:postgres@db:5432/product_service_db?sslmode=disable",
 	)
+	defer func() {
+		err := postgresRepo.Shutdown()
+		if err != nil {
+			fmt.Println(err)
+		}
+	}()
+
 	productService := service.NewProductService(postgresRepo)
 
 	controllers := []api.GenController{

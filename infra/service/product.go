@@ -2,6 +2,8 @@ package service
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 
 	"github.com/spirifoxy/product-service/domain"
 )
@@ -20,6 +22,9 @@ func NewProductService(
 
 func (s *ProductService) GetProduct(ctx context.Context, id int64) (domain.Product, error) {
 	product, err := s.productRepo.GetByID(ctx, id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return product, domain.NewNotFoundError("product not found")
+	}
 	if err != nil {
 		return product, err
 	}
