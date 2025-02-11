@@ -21,10 +21,10 @@ INSERT INTO products (
 
 -- name: UpdateProduct :one
 UPDATE products
-SET name = $2,
-    description = $3,
-    price_cents = $4,
-    updated_at = $5
+SET name = COALESCE(sqlc.narg('name'), name),
+    description = COALESCE(sqlc.narg('description'), description),
+    price_cents = COALESCE(sqlc.narg('price_cents')::bigint, price_cents),
+    updated_at = $2
 WHERE id = $1
 RETURNING *;
 

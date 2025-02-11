@@ -35,7 +35,7 @@ func NewPostgresRepository(url string) *PostgresRepository {
 	}
 }
 
-var _ domain.ProductRepository = PostgresRepository{}
+var _ ProductRepository = PostgresRepository{}
 
 func (r *PostgresRepository) Shutdown() error {
 	if err := r.conn.Close(context.Background()); err != nil {
@@ -73,53 +73,61 @@ func (r PostgresRepository) List(ctx context.Context, offset int, limit int) ([]
 	return result, nil
 }
 
-func (r PostgresRepository) Create(ctx context.Context, product *domain.Product) error {
-	createdAt := pgtype.Timestamp{}
-	err := createdAt.Scan(product.CreatedAt)
-	if err != nil {
-		return err
-	}
-
+func (r PostgresRepository) Create(
+	ctx context.Context,
+	query CreateProduct,
+) (domain.Product, error) {
 	p, err := r.queries.CreateProduct(ctx, dbgen.CreateProductParams{
-		Name:        product.Name,
-		Description: product.Description,
-		PriceCents:  product.PriceCents,
-		CreatedAt:   createdAt,
-		UpdatedAt:   createdAt,
+		Name:        query.Name,
+		Description: query.Description,
+		PriceCents:  query.PriceCents,
 	})
-	if err != nil {
-		return err
-	}
 
-	product.ID = p.ID
-	product.CreatedAt = p.CreatedAt.Time
-	product.UpdatedAt = p.UpdatedAt.Time
-	return nil
+	product := mapProduct(&p)
+	return product, err
 }
 
-func (r PostgresRepository) Update(ctx context.Context, product *domain.Product) error {
-	updatedAt := pgtype.Timestamp{}
-	err := updatedAt.Scan(product.UpdatedAt)
-	if err != nil {
-		return err
+func (r PostgresRepository) Update(
+	ctx context.Context,
+	query UpdateProduct,
+) (domain.Product, error) {
+	var price pgtype.Int8
+	if query.PriceCents != nil {
+		if err := price.Scan(*query.PriceCents); err != nil {
+			return domain.Product{}, err
+		}
+	}
+
+	var name pgtype.Text
+	if query.Name != nil {
+		if err := name.Scan(*query.Name); err != nil {
+			return domain.Product{}, err
+		}
+	}
+	var description pgtype.Text
+	if query.Description != nil {
+		if err := description.Scan(*query.Description); err != nil {
+			return domain.Product{}, err
+		}
+	}
+	var updatedAt pgtype.Timestamp
+	if err := updatedAt.Scan(query.UpdatedAt); err != nil {
+		return domain.Product{}, err
 	}
 
 	p, err := r.queries.UpdateProduct(ctx, dbgen.UpdateProductParams{
-		ID:          product.ID,
-		Name:        product.Name,
-		Description: product.Description,
-		PriceCents:  product.PriceCents,
+		ID:          query.ID,
+		Name:        name,
+		Description: description,
+		PriceCents:  price,
 		UpdatedAt:   updatedAt,
 	})
+	product := mapProduct(&p)
 	if errors.Is(err, sql.ErrNoRows) {
-		return domain.NewNotFoundError(ErrMsgProductNotFound)
-	}
-	if err != nil {
-		return err
+		return product, domain.NewNotFoundError(ErrMsgProductNotFound)
 	}
 
-	product.UpdatedAt = p.UpdatedAt.Time
-	return nil
+	return product, err
 }
 
 func (r PostgresRepository) Delete(ctx context.Context, id int64) error {

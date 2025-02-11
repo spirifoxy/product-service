@@ -4,11 +4,18 @@
 package _gen
 
 import (
+	"bytes"
+	"compress/gzip"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/url"
+	"path"
+	"strings"
 
+	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/labstack/echo/v4"
 	"github.com/oapi-codegen/runtime"
 	strictecho "github.com/oapi-codegen/runtime/strictmiddleware/echo"
@@ -156,9 +163,7 @@ func RegisterHandlersWithBaseURL(router EchoRouter, si ServerInterface, baseURL 
 
 }
 
-type ErrorResponseJSONResponse struct {
-	Message string `json:"message"`
-}
+type ErrorResponseJSONResponse Error
 
 type ProductResponseJSONResponse Product
 
@@ -234,18 +239,7 @@ func (response V1ProductDelete204Response) VisitV1ProductDeleteResponse(w http.R
 	return nil
 }
 
-type V1ProductDelete404JSONResponse struct{ ErrorResponseJSONResponse }
-
-func (response V1ProductDelete404JSONResponse) VisitV1ProductDeleteResponse(w http.ResponseWriter) error {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(404)
-
-	return json.NewEncoder(w).Encode(response)
-}
-
-type V1ProductDelete500JSONResponse struct {
-	Message string `json:"message"`
-}
+type V1ProductDelete500JSONResponse struct{ ErrorResponseJSONResponse }
 
 func (response V1ProductDelete500JSONResponse) VisitV1ProductDeleteResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/json")
@@ -271,18 +265,7 @@ func (response V1ProductGet200JSONResponse) VisitV1ProductGetResponse(w http.Res
 	return json.NewEncoder(w).Encode(response)
 }
 
-type V1ProductGet404JSONResponse struct{ ErrorResponseJSONResponse }
-
-func (response V1ProductGet404JSONResponse) VisitV1ProductGetResponse(w http.ResponseWriter) error {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(404)
-
-	return json.NewEncoder(w).Encode(response)
-}
-
-type V1ProductGet500JSONResponse struct {
-	Message string `json:"message"`
-}
+type V1ProductGet500JSONResponse struct{ ErrorResponseJSONResponse }
 
 func (response V1ProductGet500JSONResponse) VisitV1ProductGetResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/json")
@@ -309,18 +292,7 @@ func (response V1ProductEdit200JSONResponse) VisitV1ProductEditResponse(w http.R
 	return json.NewEncoder(w).Encode(response)
 }
 
-type V1ProductEdit404JSONResponse struct{ ErrorResponseJSONResponse }
-
-func (response V1ProductEdit404JSONResponse) VisitV1ProductEditResponse(w http.ResponseWriter) error {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(404)
-
-	return json.NewEncoder(w).Encode(response)
-}
-
-type V1ProductEdit500JSONResponse struct {
-	Message string `json:"message"`
-}
+type V1ProductEdit500JSONResponse struct{ ErrorResponseJSONResponse }
 
 func (response V1ProductEdit500JSONResponse) VisitV1ProductEditResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/json")
@@ -493,4 +465,95 @@ func (sh *strictHandler) V1ProductEdit(ctx echo.Context, productId ProductID) er
 		return fmt.Errorf("unexpected response type: %T", response)
 	}
 	return nil
+}
+
+// Base64 encoded, gzipped, json marshaled Swagger object
+var swaggerSpec = []string{
+
+	"H4sIAAAAAAAC/8xWXU/rOBD9K9bsPkak3WX3IW+7gFZISIvg6r4gHtxk0hrFH4ydogrlv1/ZzldJKQV6",
+	"dXlr48mZOcczZ/IMuZZGK1TOQvYMhhOX6JDCvyshhfM/hIIMHmukDSSguETIoAqHCdh8hZL7KCmUkLWE",
+	"bJaA2xgfJJTDJRI0TQL/l6XFV+F0PH0H3jXpos7d5XkPabhbDYimPS8gAcLHWhAWkDmqcZyk1CS5i9B/",
+	"n8KOTI1/3RqtLAZVLog03bRP/INcK4cqMOPGVCLnTmiVPlit/LMh1++EJWTwWzqInsZTmwbUmK1Am5Mw",
+	"HgQyuHVcFZwKhj6CdaXAoMDRa2lxd1XT5WJPwq0YryrmVshaqS3ja1HxRYVMqHBgN9ahHNVqP1Tsdg1X",
+	"wjqmyz4rJP6uDZIT8Yb6A98YDqU9mHB//ZyIbyDefdc6dwPwfR+oFw94VKmarjuHZms5jRhKtJYvg4ht",
+	"HdaRUMtJxV3gtOD+SqboWzwmGRIQxUGT003iDgRDIsezznUOQCLu/Kvj4LLS3A3BqpaL1hnGAoiic4Tt",
+	"+9mqocffI9MZIXd4g4812g9o9lEpehOc7zTBMdW3WO4hd1EIN6ImhboesZsnX4PsjpETqtRTh7i5uP3G",
+	"/rm+ZKUmJrkSpq6Ct8RZHGZQFYxwLfDJ94ATrvL4rSbMIq1Fjh4IElgj2Yg+P5mdzDwbbVBxIyCDP8Oj",
+	"JGygQC0de9Ayrj2vYKjisoAMvs87S/R+Ft4ddu/dbr8aQtJ2mzbJm5Fxizf3L9bYH7PZa7bYx6UT124S",
+	"+OuQF7eXZDC1WkpOm2CMriZlWdX6eGeNfM1bS+zF8y2j7T714li2Kx6t+1cXm2Mvwu3Rb7bnzn9QNJ/Q",
+	"9qjSxkot40zhUydjiOkbMn3uP4yaODkVOtyj8HkMeG+DDp9nO1rvdDqzMU1xFBkiVsefLTbMl5G8MYj/",
+	"oTsuy1/UBN18Teibeh99vwM+zf+nzeB4Q33lCfR1vlQ+RCCtO01rqiCDdD2H5r75EQAA//+LkYdogw0A",
+	"AA==",
+}
+
+// GetSwagger returns the content of the embedded swagger specification file
+// or error if failed to decode
+func decodeSpec() ([]byte, error) {
+	zipped, err := base64.StdEncoding.DecodeString(strings.Join(swaggerSpec, ""))
+	if err != nil {
+		return nil, fmt.Errorf("error base64 decoding spec: %w", err)
+	}
+	zr, err := gzip.NewReader(bytes.NewReader(zipped))
+	if err != nil {
+		return nil, fmt.Errorf("error decompressing spec: %w", err)
+	}
+	var buf bytes.Buffer
+	_, err = buf.ReadFrom(zr)
+	if err != nil {
+		return nil, fmt.Errorf("error decompressing spec: %w", err)
+	}
+
+	return buf.Bytes(), nil
+}
+
+var rawSpec = decodeSpecCached()
+
+// a naive cached of a decoded swagger spec
+func decodeSpecCached() func() ([]byte, error) {
+	data, err := decodeSpec()
+	return func() ([]byte, error) {
+		return data, err
+	}
+}
+
+// Constructs a synthetic filesystem for resolving external references when loading openapi specifications.
+func PathToRawSpec(pathToFile string) map[string]func() ([]byte, error) {
+	res := make(map[string]func() ([]byte, error))
+	if len(pathToFile) > 0 {
+		res[pathToFile] = rawSpec
+	}
+
+	return res
+}
+
+// GetSwagger returns the Swagger specification corresponding to the generated code
+// in this file. The external references of Swagger specification are resolved.
+// The logic of resolving external references is tightly connected to "import-mapping" feature.
+// Externally referenced files must be embedded in the corresponding golang packages.
+// Urls can be supported but this task was out of the scope.
+func GetSwagger() (swagger *openapi3.T, err error) {
+	resolvePath := PathToRawSpec("")
+
+	loader := openapi3.NewLoader()
+	loader.IsExternalRefsAllowed = true
+	loader.ReadFromURIFunc = func(loader *openapi3.Loader, url *url.URL) ([]byte, error) {
+		pathToFile := url.String()
+		pathToFile = path.Clean(pathToFile)
+		getSpec, ok := resolvePath[pathToFile]
+		if !ok {
+			err1 := fmt.Errorf("path not found: %s", pathToFile)
+			return nil, err1
+		}
+		return getSpec()
+	}
+	var specData []byte
+	specData, err = rawSpec()
+	if err != nil {
+		return
+	}
+	swagger, err = loader.LoadFromData(specData)
+	if err != nil {
+		return
+	}
+	return
 }

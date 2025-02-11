@@ -3,22 +3,16 @@ info:
   version: 1.0.0
   title: Product service API
   description: REST API for manipulation with products and reviews
+servers:
+  - url: /v1
 paths:
   /products:
     get:
       summary: Returns list of all the available products
       operationId: V1ProductsList
       parameters:
-        - name: offset
-          in: query
-          schema:
-            type: integer
-            minimum: 0
-        - name: limit
-          in: query
-          schema:
-            type: integer
-            minimum: 0
+        - $ref: '#/components/parameters/Offset'
+        - $ref: '#/components/parameters/Limit'
       responses:
         200:
           $ref: '#/components/responses/ProductsResponse'
@@ -32,7 +26,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ProductEditRequest'
+              $ref: '#/components/schemas/ProductCreateRequest'
       responses:
         200:
           $ref: '#/components/responses/ProductResponse'
@@ -47,8 +41,6 @@ paths:
       responses:
         200:
           $ref: '#/components/responses/ProductResponse'
-        404:
-          $ref: '#/components/responses/ErrorResponse'
         500:
           $ref: '#/components/responses/ErrorResponse'
     put:
@@ -65,8 +57,6 @@ paths:
       responses:
         200:
           $ref: '#/components/responses/ProductResponse'
-        404:
-          $ref: '#/components/responses/ErrorResponse'
         500:
           $ref: '#/components/responses/ErrorResponse'
     delete:
@@ -77,12 +67,22 @@ paths:
       responses:
         204:
           description: Deleted
-        404:
-          $ref: '#/components/responses/ErrorResponse'
         500:
           $ref: '#/components/responses/ErrorResponse'
 components:
   parameters:
+    Offset:
+      name: offset
+      in: query
+      schema:
+        type: integer
+        minimum: 0
+    Limit:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        minimum: 0
     ProductID:
       name: productId
       in: path
@@ -91,11 +91,30 @@ components:
         type: integer
         format: int64
   schemas:
-    ProductEditRequest:
+    Error:
+      required:
+        - message
+      type: object
+      properties:
+        message:
+          type: string
+    ProductCreateRequest:
       required:
         - name
         - description
         - priceCents
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        priceCents:
+          type: integer
+          format: int64
+          minimum: 1
+    ProductEditRequest:
+      minProperties: 1
       type: object
       properties:
         name:
@@ -130,16 +149,11 @@ components:
           format: float
   responses:
     ErrorResponse:
-      description: Response given when an error happens
+      description: Standard error response
       content:
         application/json:
           schema:
-            type: object
-            required:
-              - message
-            properties:
-              message:
-                type: string
+            $ref: '#/components/schemas/Error'
     ProductsResponse:
       description: Response with all the products avilable in the system
       content:

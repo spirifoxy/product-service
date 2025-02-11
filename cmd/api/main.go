@@ -14,7 +14,7 @@ func main() {
 	e := echo.New()
 
 	postgresRepo := repository.NewPostgresRepository(
-		"postgres://postgres:postgres@db:5432/product_service_db?sslmode=disable",
+		"postgres://postgres:postgres@localhost:5432/product_service_db?sslmode=disable",
 	)
 	defer func() {
 		err := postgresRepo.Shutdown()

@@ -2,7 +2,9 @@ package v1
 
 import (
 	"context"
+	"net/http"
 
+	"github.com/labstack/echo/v4"
 	"github.com/spirifoxy/product-service/api/v1/_gen"
 	"github.com/spirifoxy/product-service/domain"
 )
@@ -14,18 +16,12 @@ func (c Controller) V1ProductDelete(ctx context.Context, request _gen.V1ProductD
 	)
 
 	if err != nil {
+		status := http.StatusInternalServerError
 		switch err.(type) {
 		case domain.NotFoundError:
-			return _gen.V1ProductDelete404JSONResponse{
-				ErrorResponseJSONResponse: _gen.ErrorResponseJSONResponse{
-					Message: err.Error(),
-				},
-			}, nil
+			status = http.StatusNotFound
 		}
-
-		return _gen.V1ProductDelete500JSONResponse{
-			Message: err.Error(),
-		}, nil
+		return nil, echo.NewHTTPError(status, err.Error())
 	}
 
 	return _gen.V1ProductDelete204Response{}, nil

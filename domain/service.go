@@ -5,7 +5,20 @@ import "context"
 type ProductService interface {
 	GetProduct(ctx context.Context, id int64) (Product, error)
 	ListProducts(ctx context.Context, offset, limit int) ([]Product, error)
-	CreateProduct(ctx context.Context, product *Product) error
-	UpdateProduct(ctx context.Context, product *Product) error
+	CreateProduct(ctx context.Context, query CreateProductQuery) (Product, error)
+	UpdateProduct(ctx context.Context, query UpdateProductQuery) (Product, error)
 	DeleteProduct(ctx context.Context, id int64) error
+}
+
+type CreateProductQuery struct {
+	Name        string
+	Description string
+	PriceCents  int64
+}
+
+type UpdateProductQuery struct {
+	ID          int64
+	Name        *string
+	Description *string
+	PriceCents  *int64
 }

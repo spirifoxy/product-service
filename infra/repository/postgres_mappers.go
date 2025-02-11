@@ -6,6 +6,10 @@ import (
 )
 
 func mapProduct(p *dbgen.Product) domain.Product {
+	if p == nil {
+		return domain.Product{}
+	}
+
 	return domain.Product{
 		ID:          p.ID,
 		Name:        p.Name,

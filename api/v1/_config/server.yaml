@@ -2,5 +2,6 @@ package: _gen
 generate:
   echo-server: true
   strict-server: true
+  embedded-spec: true
 output-options:
   nullable-type: true

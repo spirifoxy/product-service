@@ -3,7 +3,8 @@ package domain
 type ErrCode string
 
 const (
-	ErrNotFound ErrCode = "NOT_FOUND"
+	ErrNotFound   ErrCode = "NOT_FOUND"
+	ErrValidation ErrCode = "INVALID"
 )
 
 type ClientErr interface {
@@ -27,6 +28,19 @@ func NewNotFoundError(message string) ClientErr {
 	return NotFoundError{
 		ClientErrBase: ClientErrBase{
 			ErrCode: ErrNotFound,
+			Message: message,
+		},
+	}
+}
+
+type ValidationError struct {
+	ClientErrBase
+}
+
+func NewValidationError(message string) ClientErr {
+	return ValidationError{
+		ClientErrBase: ClientErrBase{
+			ErrCode: ErrValidation,
 			Message: message,
 		},
 	}

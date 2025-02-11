@@ -121,29 +121,29 @@ func (q *Queries) ListProducts(ctx context.Context, arg ListProductsParams) ([]P
 
 const updateProduct = `-- name: UpdateProduct :one
 UPDATE products
-SET name = $2,
-    description = $3,
-    price_cents = $4,
-    updated_at = $5
+SET name = COALESCE($3, name),
+    description = COALESCE($4, description),
+    price_cents = COALESCE($5::bigint, price_cents),
+    updated_at = $2
 WHERE id = $1
 RETURNING id, name, description, price_cents, created_at, updated_at
 `
 
 type UpdateProductParams struct {
 	ID          int64
-	Name        string
-	Description string
-	PriceCents  int64
 	UpdatedAt   pgtype.Timestamp
+	Name        pgtype.Text
+	Description pgtype.Text
+	PriceCents  pgtype.Int8
 }
 
 func (q *Queries) UpdateProduct(ctx context.Context, arg UpdateProductParams) (Product, error) {
 	row := q.db.QueryRow(ctx, updateProduct,
 		arg.ID,
+		arg.UpdatedAt,
 		arg.Name,
 		arg.Description,
 		arg.PriceCents,
-		arg.UpdatedAt,
 	)
 	var i Product
 	err := row.Scan(
