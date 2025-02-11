@@ -19,6 +19,8 @@ CREATE TABLE reviews (
     FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE
 );
 
+CREATE INDEX reviews_product_id_idx ON reviews(product_id);
+
 CREATE TABLE product_ratings (
     product_id BIGINT PRIMARY KEY,
     average_rating DECIMAL(3,2) NOT NULL,

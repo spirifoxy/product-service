@@ -7,6 +7,8 @@ package dbgen
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const calculateProductRating = `-- name: CalculateProductRating :one
@@ -64,6 +66,28 @@ func (q *Queries) CreateReview(ctx context.Context, arg CreateReviewParams) (Rev
 	return i, err
 }
 
+const deleteReview = `-- name: DeleteReview :one
+DELETE FROM reviews
+WHERE id = $1
+RETURNING id, product_id, first_name, last_name, text, rating, created_at, updated_at
+`
+
+func (q *Queries) DeleteReview(ctx context.Context, id int64) (Review, error) {
+	row := q.db.QueryRow(ctx, deleteReview, id)
+	var i Review
+	err := row.Scan(
+		&i.ID,
+		&i.ProductID,
+		&i.FirstName,
+		&i.LastName,
+		&i.Text,
+		&i.Rating,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const getReviewsByProductID = `-- name: GetReviewsByProductID :many
 SELECT id, product_id, first_name, last_name, text, rating, created_at, updated_at FROM reviews
 WHERE product_id = $1
@@ -105,4 +129,47 @@ func (q *Queries) GetReviewsByProductID(ctx context.Context, arg GetReviewsByPro
 		return nil, err
 	}
 	return items, nil
+}
+
+const updateReview = `-- name: UpdateReview :one
+UPDATE reviews
+SET first_name = COALESCE($3, first_name),
+    last_name = COALESCE($4, last_name),
+    text = COALESCE($5, text),
+    rating = COALESCE($6, rating),
+    updated_at = $2
+WHERE id = $1
+RETURNING id, product_id, first_name, last_name, text, rating, created_at, updated_at
+`
+
+type UpdateReviewParams struct {
+	ID        int64
+	UpdatedAt pgtype.Timestamp
+	FirstName pgtype.Text
+	LastName  pgtype.Text
+	Text      pgtype.Text
+	Rating    pgtype.Int2
+}
+
+func (q *Queries) UpdateReview(ctx context.Context, arg UpdateReviewParams) (Review, error) {
+	row := q.db.QueryRow(ctx, updateReview,
+		arg.ID,
+		arg.UpdatedAt,
+		arg.FirstName,
+		arg.LastName,
+		arg.Text,
+		arg.Rating,
+	)
+	var i Review
+	err := row.Scan(
+		&i.ID,
+		&i.ProductID,
+		&i.FirstName,
+		&i.LastName,
+		&i.Text,
+		&i.Rating,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
 }

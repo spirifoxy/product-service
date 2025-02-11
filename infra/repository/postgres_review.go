@@ -2,6 +2,8 @@ package repository
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 
 	"github.com/spirifoxy/product-service/dbgen"
@@ -83,4 +85,73 @@ func (r *PostgresRepository) updateProductRating(ctx context.Context, productID 
 	fmt.Printf("product %d rating: %f\n", productID, rating)
 
 	return nil
+}
+
+func (r PostgresRepository) UpdateReview(ctx context.Context, query UpdateReview) (domain.Review, error) {
+	dbQuery, err := editReviewQueryToDB(query)
+	if err != nil {
+		return domain.Review{}, err
+	}
+
+	txCtx, err := r.BeginTx(ctx)
+	if err != nil {
+		return domain.Review{}, err
+	}
+	defer func() {
+		err := r.RollbackTx(txCtx)
+		if err != nil {
+			fmt.Println(err)
+		}
+	}()
+
+	qtx := r.getQueries(txCtx)
+	dbReview, err := qtx.UpdateReview(ctx, dbQuery)
+	review := mapReview(&dbReview)
+	if errors.Is(err, sql.ErrNoRows) {
+		return review, domain.NewNotFoundError(ErrMsgReviewNotFound)
+	}
+	if err != nil {
+		return domain.Review{}, err
+	}
+
+	err = r.updateProductRating(txCtx, dbReview.ProductID)
+	if err != nil {
+		return domain.Review{}, err
+	}
+
+	err = r.CommitTx(txCtx)
+	if err != nil {
+		return domain.Review{}, err
+	}
+
+	return review, err
+}
+
+func (r PostgresRepository) DeleteReview(ctx context.Context, id int64) error {
+	txCtx, err := r.BeginTx(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		err := r.RollbackTx(txCtx)
+		if err != nil {
+			fmt.Println(err)
+		}
+	}()
+
+	qtx := r.getQueries(txCtx)
+	dbReview, err := qtx.DeleteReview(ctx, id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return domain.NewNotFoundError(ErrMsgReviewNotFound)
+	}
+	if err != nil {
+		return err
+	}
+
+	err = r.updateProductRating(txCtx, dbReview.ProductID)
+	if err != nil {
+		return err
+	}
+
+	return r.CommitTx(txCtx)
 }

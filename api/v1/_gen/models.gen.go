@@ -48,6 +48,14 @@ type ReviewCreateRequest struct {
 	Text      string `json:"text"`
 }
 
+// ReviewEditRequest defines model for ReviewEditRequest.
+type ReviewEditRequest struct {
+	FirstName *string `json:"firstName,omitempty"`
+	LastName  *string `json:"lastName,omitempty"`
+	Rating    *int32  `json:"rating,omitempty"`
+	Text      *string `json:"text,omitempty"`
+}
+
 // Limit defines model for Limit.
 type Limit = int
 
@@ -56,6 +64,9 @@ type Offset = int
 
 // ProductID defines model for ProductID.
 type ProductID = int64
+
+// ReviewID defines model for ReviewID.
+type ReviewID = int64
 
 // ErrorResponse defines model for ErrorResponse.
 type ErrorResponse = Error
@@ -96,3 +107,6 @@ type V1ProductEditJSONRequestBody = ProductEditRequest
 
 // V1ProductReviewCreateJSONRequestBody defines body for V1ProductReviewCreate for application/json ContentType.
 type V1ProductReviewCreateJSONRequestBody = ReviewCreateRequest
+
+// V1ProductReviewEditJSONRequestBody defines body for V1ProductReviewEdit for application/json ContentType.
+type V1ProductReviewEditJSONRequestBody = ReviewEditRequest

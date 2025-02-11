@@ -20,3 +20,18 @@ INSERT INTO reviews (
 SELECT AVG(rating) as average_rating
 FROM reviews
 WHERE product_id = $1;
+
+-- name: UpdateReview :one
+UPDATE reviews
+SET first_name = COALESCE(sqlc.narg('first_name'), first_name),
+    last_name = COALESCE(sqlc.narg('last_name'), last_name),
+    text = COALESCE(sqlc.narg('text'), text),
+    rating = COALESCE(sqlc.narg('rating'), rating),
+    updated_at = $2
+WHERE id = $1
+RETURNING *;
+
+-- name: DeleteReview :one
+DELETE FROM reviews
+WHERE id = $1
+RETURNING *;

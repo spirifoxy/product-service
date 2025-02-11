@@ -41,3 +41,22 @@ func (s *ReviewService) CreateReview(ctx context.Context, query domain.CreateRev
 		UpdatedAt: now,
 	})
 }
+
+func (s *ReviewService) UpdateReview(ctx context.Context, query domain.UpdateReviewQuery) (domain.Review, error) {
+	if query.FirstName == nil && query.LastName == nil && query.Text == nil && query.Rating == nil {
+		return domain.Review{}, domain.NewValidationError("need to provide at least one field")
+	}
+
+	return s.reviewRepo.UpdateReview(ctx, repository.UpdateReview{
+		ID:        query.ID,
+		FirstName: query.FirstName,
+		LastName:  query.LastName,
+		Text:      query.Text,
+		Rating:    query.Rating,
+		UpdatedAt: time.Now(),
+	})
+}
+
+func (s *ReviewService) DeleteReview(ctx context.Context, id int64) error {
+	return s.reviewRepo.DeleteReview(ctx, id)
+}

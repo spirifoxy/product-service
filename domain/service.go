@@ -26,6 +26,8 @@ type UpdateProductQuery struct {
 type ReviewService interface {
 	ListReviews(ctx context.Context, productID int64, offset, limit int) ([]Review, error)
 	CreateReview(ctx context.Context, query CreateReviewQuery) (Review, error)
+	UpdateReview(ctx context.Context, query UpdateReviewQuery) (Review, error)
+	DeleteReview(ctx context.Context, id int64) error
 }
 
 type CreateReviewQuery struct {
@@ -34,4 +36,12 @@ type CreateReviewQuery struct {
 	LastName  string
 	Text      string
 	Rating    uint8
+}
+
+type UpdateReviewQuery struct {
+	ID        int64
+	FirstName *string
+	LastName  *string
+	Text      *string
+	Rating    *uint8
 }

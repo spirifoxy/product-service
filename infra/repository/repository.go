@@ -41,6 +41,8 @@ type ReviewRepository interface {
 	ListReviews(ctx context.Context, productID int64, offset, limit int) ([]domain.Review, error)
 	CreateReview(ctx context.Context, query CreateReview) (domain.Review, error)
 	CalculateProductRating(ctx context.Context, productID int64) (float64, error)
+	UpdateReview(ctx context.Context, query UpdateReview) (domain.Review, error)
+	DeleteReview(ctx context.Context, id int64) error
 }
 
 type CreateReview struct {
@@ -50,5 +52,14 @@ type CreateReview struct {
 	Text      string
 	Rating    uint8
 	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+type UpdateReview struct {
+	ID        int64
+	FirstName *string
+	LastName  *string
+	Text      *string
+	Rating    *uint8
 	UpdatedAt time.Time
 }

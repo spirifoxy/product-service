@@ -1,6 +1,7 @@
 package repository
 
 import (
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/spirifoxy/product-service/dbgen"
 	"github.com/spirifoxy/product-service/domain"
 )
@@ -35,4 +36,80 @@ func mapReview(r *dbgen.Review) domain.Review {
 		CreatedAt: r.CreatedAt.Time,
 		UpdatedAt: r.UpdatedAt.Time,
 	}
+}
+
+func editProductQueryToDB(query UpdateProduct) (dbgen.UpdateProductParams, error) {
+	empty := dbgen.UpdateProductParams{}
+	var price pgtype.Int8
+	if query.PriceCents != nil {
+		if err := price.Scan(*query.PriceCents); err != nil {
+			return empty, err
+		}
+	}
+
+	var name pgtype.Text
+	if query.Name != nil {
+		if err := name.Scan(*query.Name); err != nil {
+			return empty, err
+		}
+	}
+	var description pgtype.Text
+	if query.Description != nil {
+		if err := description.Scan(*query.Description); err != nil {
+			return empty, err
+		}
+	}
+	var updatedAt pgtype.Timestamp
+	if err := updatedAt.Scan(query.UpdatedAt); err != nil {
+		return empty, err
+	}
+
+	return dbgen.UpdateProductParams{
+		ID:          query.ID,
+		Name:        name,
+		Description: description,
+		PriceCents:  price,
+		UpdatedAt:   updatedAt,
+	}, nil
+}
+
+func editReviewQueryToDB(query UpdateReview) (dbgen.UpdateReviewParams, error) {
+	empty := dbgen.UpdateReviewParams{}
+	var firstName pgtype.Text
+	if query.FirstName != nil {
+		if err := firstName.Scan(*query.FirstName); err != nil {
+			return empty, err
+		}
+	}
+	var lastName pgtype.Text
+	if query.LastName != nil {
+		if err := lastName.Scan(*query.LastName); err != nil {
+			return empty, err
+		}
+	}
+	var text pgtype.Text
+	if query.Text != nil {
+		if err := text.Scan(*query.Text); err != nil {
+			return empty, err
+		}
+	}
+	var rating pgtype.Int2
+	if query.Rating != nil {
+		if err := rating.Scan(int64(*query.Rating)); err != nil {
+			return empty, err
+		}
+	}
+	var updatedAt pgtype.Timestamp
+	if err := updatedAt.Scan(query.UpdatedAt); err != nil {
+		return empty, err
+	}
+
+	return dbgen.UpdateReviewParams{
+		ID:        query.ID,
+		FirstName: firstName,
+		LastName:  lastName,
+		Text:      text,
+		Rating:    rating,
+		UpdatedAt: updatedAt,
+	}, nil
 }

@@ -98,6 +98,35 @@ paths:
           $ref: '#/components/responses/ReviewResponse'
         500:
           $ref: '#/components/responses/ErrorResponse'
+  /products/{productId}/reviews/{reviewId}:
+    put:
+      summary: Edit product review by ID
+      operationId: V1ProductReviewEdit
+      parameters:
+        - $ref: '#/components/parameters/ProductID'
+        - $ref: '#/components/parameters/ReviewID'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewEditRequest'
+      responses:
+        200:
+          $ref: '#/components/responses/ReviewResponse'
+        500:
+          $ref: '#/components/responses/ErrorResponse'
+    delete:
+      summary: Delete product review by ID
+      operationId: V1ProductReviewDelete
+      parameters:
+        - $ref: '#/components/parameters/ProductID'
+        - $ref: '#/components/parameters/ReviewID'
+      responses:
+        204:
+          description: Deleted
+        500:
+          $ref: '#/components/responses/ErrorResponse'
 components:
   parameters:
     Offset:
@@ -119,6 +148,13 @@ components:
       schema:
         type: integer
         format: int64
+    ReviewID:
+      name: reviewId
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
   schemas:
     Error:
       required:
@@ -133,6 +169,21 @@ components:
         - lastName
         - text
         - rating
+      type: object
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+        text:
+          type: string
+        rating:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 5
+    ReviewEditRequest:
+      minProperties: 1
       type: object
       properties:
         firstName:
