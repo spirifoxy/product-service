@@ -7,12 +7,18 @@ import (
 	"github.com/spirifoxy/product-service/domain"
 )
 
+// type TxManager interface {
+// 	BeginTx(ctx context.Context) (context.Context, error)
+// 	CommitTx(ctx context.Context) error
+// 	RollbackTx(ctx context.Context) error
+// }
+
 type ProductRepository interface {
-	GetByID(ctx context.Context, id int64) (domain.Product, error)
-	List(ctx context.Context, offset, limit int) ([]domain.Product, error)
-	Create(ctx context.Context, query CreateProduct) (domain.Product, error)
-	Update(ctx context.Context, query UpdateProduct) (domain.Product, error)
-	Delete(ctx context.Context, id int64) error
+	GetProductByID(ctx context.Context, id int64) (domain.Product, error)
+	ListProducts(ctx context.Context, offset, limit int) ([]domain.Product, error)
+	CreateProduct(ctx context.Context, query CreateProduct) (domain.Product, error)
+	UpdateProduct(ctx context.Context, query UpdateProduct) (domain.Product, error)
+	DeleteProduct(ctx context.Context, id int64) error
 }
 
 type CreateProduct struct {
@@ -29,4 +35,20 @@ type UpdateProduct struct {
 	Description *string
 	PriceCents  *int64
 	UpdatedAt   time.Time
+}
+
+type ReviewRepository interface {
+	ListReviews(ctx context.Context, productID int64, offset, limit int) ([]domain.Review, error)
+	CreateReview(ctx context.Context, query CreateReview) (domain.Review, error)
+	CalculateProductRating(ctx context.Context, productID int64) (float64, error)
+}
+
+type CreateReview struct {
+	ProductID int64
+	FirstName string
+	LastName  string
+	Text      string
+	Rating    uint8
+	CreatedAt time.Time
+	UpdatedAt time.Time
 }

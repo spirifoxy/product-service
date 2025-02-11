@@ -21,7 +21,7 @@ func NewProductService(
 }
 
 func (s *ProductService) GetProduct(ctx context.Context, id int64) (domain.Product, error) {
-	product, err := s.productRepo.GetByID(ctx, id)
+	product, err := s.productRepo.GetProductByID(ctx, id)
 	if err != nil {
 		return product, err
 	}
@@ -30,7 +30,7 @@ func (s *ProductService) GetProduct(ctx context.Context, id int64) (domain.Produ
 }
 
 func (s *ProductService) ListProducts(ctx context.Context, offset, limit int) ([]domain.Product, error) {
-	products, err := s.productRepo.List(ctx, offset, limit)
+	products, err := s.productRepo.ListProducts(ctx, offset, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -40,7 +40,7 @@ func (s *ProductService) ListProducts(ctx context.Context, offset, limit int) ([
 
 func (s *ProductService) CreateProduct(ctx context.Context, query domain.CreateProductQuery) (domain.Product, error) {
 	now := time.Now()
-	return s.productRepo.Create(ctx, repository.CreateProduct{
+	return s.productRepo.CreateProduct(ctx, repository.CreateProduct{
 		Name:        query.Name,
 		Description: query.Description,
 		PriceCents:  query.PriceCents,
@@ -54,7 +54,7 @@ func (s *ProductService) UpdateProduct(ctx context.Context, query domain.UpdateP
 		return domain.Product{}, domain.NewValidationError("need to provide at least one field")
 	}
 
-	return s.productRepo.Update(ctx, repository.UpdateProduct{
+	return s.productRepo.UpdateProduct(ctx, repository.UpdateProduct{
 		ID:          query.ID,
 		Name:        query.Name,
 		Description: query.Description,
@@ -64,5 +64,5 @@ func (s *ProductService) UpdateProduct(ctx context.Context, query domain.UpdateP
 }
 
 func (s *ProductService) DeleteProduct(ctx context.Context, id int64) error {
-	return s.productRepo.Delete(ctx, id)
+	return s.productRepo.DeleteProduct(ctx, id)
 }

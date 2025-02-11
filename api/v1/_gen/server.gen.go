@@ -38,6 +38,12 @@ type ServerInterface interface {
 	// Edit product by ID
 	// (PUT /products/{productId})
 	V1ProductEdit(ctx echo.Context, productId ProductID) error
+	// Returns list of all the product reviews
+	// (GET /products/{productId}/reviews)
+	V1ProductReviewsList(ctx echo.Context, productId ProductID, params V1ProductReviewsListParams) error
+	// Creates a new product review
+	// (POST /products/{productId}/reviews)
+	V1ProductReviewCreate(ctx echo.Context, productId ProductID) error
 }
 
 // ServerInterfaceWrapper converts echo contexts to parameters.
@@ -127,6 +133,54 @@ func (w *ServerInterfaceWrapper) V1ProductEdit(ctx echo.Context) error {
 	return err
 }
 
+// V1ProductReviewsList converts echo context to params.
+func (w *ServerInterfaceWrapper) V1ProductReviewsList(ctx echo.Context) error {
+	var err error
+	// ------------- Path parameter "productId" -------------
+	var productId ProductID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "productId", ctx.Param("productId"), &productId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter productId: %s", err))
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params V1ProductReviewsListParams
+	// ------------- Optional query parameter "offset" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "offset", ctx.QueryParams(), &params.Offset)
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter offset: %s", err))
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "limit", ctx.QueryParams(), &params.Limit)
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter limit: %s", err))
+	}
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.V1ProductReviewsList(ctx, productId, params)
+	return err
+}
+
+// V1ProductReviewCreate converts echo context to params.
+func (w *ServerInterfaceWrapper) V1ProductReviewCreate(ctx echo.Context) error {
+	var err error
+	// ------------- Path parameter "productId" -------------
+	var productId ProductID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "productId", ctx.Param("productId"), &productId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter productId: %s", err))
+	}
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.V1ProductReviewCreate(ctx, productId)
+	return err
+}
+
 // This is a simple interface which specifies echo.Route addition functions which
 // are present on both echo.Echo and echo.Group, since we want to allow using
 // either of them for path registration
@@ -160,6 +214,8 @@ func RegisterHandlersWithBaseURL(router EchoRouter, si ServerInterface, baseURL 
 	router.DELETE(baseURL+"/products/:productId", wrapper.V1ProductDelete)
 	router.GET(baseURL+"/products/:productId", wrapper.V1ProductGet)
 	router.PUT(baseURL+"/products/:productId", wrapper.V1ProductEdit)
+	router.GET(baseURL+"/products/:productId/reviews", wrapper.V1ProductReviewsList)
+	router.POST(baseURL+"/products/:productId/reviews", wrapper.V1ProductReviewCreate)
 
 }
 
@@ -169,6 +225,12 @@ type ProductResponseJSONResponse Product
 
 type ProductsResponseJSONResponse struct {
 	Products []Product `json:"products"`
+}
+
+type ReviewResponseJSONResponse Review
+
+type ReviewsResponseJSONResponse struct {
+	Reviews []Review `json:"reviews"`
 }
 
 type V1ProductsListRequestObject struct {
@@ -301,6 +363,60 @@ func (response V1ProductEdit500JSONResponse) VisitV1ProductEditResponse(w http.R
 	return json.NewEncoder(w).Encode(response)
 }
 
+type V1ProductReviewsListRequestObject struct {
+	ProductId ProductID `json:"productId"`
+	Params    V1ProductReviewsListParams
+}
+
+type V1ProductReviewsListResponseObject interface {
+	VisitV1ProductReviewsListResponse(w http.ResponseWriter) error
+}
+
+type V1ProductReviewsList200JSONResponse struct{ ReviewsResponseJSONResponse }
+
+func (response V1ProductReviewsList200JSONResponse) VisitV1ProductReviewsListResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type V1ProductReviewsList500JSONResponse struct{ ErrorResponseJSONResponse }
+
+func (response V1ProductReviewsList500JSONResponse) VisitV1ProductReviewsListResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type V1ProductReviewCreateRequestObject struct {
+	ProductId ProductID `json:"productId"`
+	Body      *V1ProductReviewCreateJSONRequestBody
+}
+
+type V1ProductReviewCreateResponseObject interface {
+	VisitV1ProductReviewCreateResponse(w http.ResponseWriter) error
+}
+
+type V1ProductReviewCreate200JSONResponse struct{ ReviewResponseJSONResponse }
+
+func (response V1ProductReviewCreate200JSONResponse) VisitV1ProductReviewCreateResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type V1ProductReviewCreate500JSONResponse struct{ ErrorResponseJSONResponse }
+
+func (response V1ProductReviewCreate500JSONResponse) VisitV1ProductReviewCreateResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
 	// Returns list of all the available products
@@ -318,6 +434,12 @@ type StrictServerInterface interface {
 	// Edit product by ID
 	// (PUT /products/{productId})
 	V1ProductEdit(ctx context.Context, request V1ProductEditRequestObject) (V1ProductEditResponseObject, error)
+	// Returns list of all the product reviews
+	// (GET /products/{productId}/reviews)
+	V1ProductReviewsList(ctx context.Context, request V1ProductReviewsListRequestObject) (V1ProductReviewsListResponseObject, error)
+	// Creates a new product review
+	// (POST /products/{productId}/reviews)
+	V1ProductReviewCreate(ctx context.Context, request V1ProductReviewCreateRequestObject) (V1ProductReviewCreateResponseObject, error)
 }
 
 type StrictHandlerFunc = strictecho.StrictEchoHandlerFunc
@@ -467,23 +589,82 @@ func (sh *strictHandler) V1ProductEdit(ctx echo.Context, productId ProductID) er
 	return nil
 }
 
+// V1ProductReviewsList operation middleware
+func (sh *strictHandler) V1ProductReviewsList(ctx echo.Context, productId ProductID, params V1ProductReviewsListParams) error {
+	var request V1ProductReviewsListRequestObject
+
+	request.ProductId = productId
+	request.Params = params
+
+	handler := func(ctx echo.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.V1ProductReviewsList(ctx.Request().Context(), request.(V1ProductReviewsListRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "V1ProductReviewsList")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		return err
+	} else if validResponse, ok := response.(V1ProductReviewsListResponseObject); ok {
+		return validResponse.VisitV1ProductReviewsListResponse(ctx.Response())
+	} else if response != nil {
+		return fmt.Errorf("unexpected response type: %T", response)
+	}
+	return nil
+}
+
+// V1ProductReviewCreate operation middleware
+func (sh *strictHandler) V1ProductReviewCreate(ctx echo.Context, productId ProductID) error {
+	var request V1ProductReviewCreateRequestObject
+
+	request.ProductId = productId
+
+	var body V1ProductReviewCreateJSONRequestBody
+	if err := ctx.Bind(&body); err != nil {
+		return err
+	}
+	request.Body = &body
+
+	handler := func(ctx echo.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.V1ProductReviewCreate(ctx.Request().Context(), request.(V1ProductReviewCreateRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "V1ProductReviewCreate")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		return err
+	} else if validResponse, ok := response.(V1ProductReviewCreateResponseObject); ok {
+		return validResponse.VisitV1ProductReviewCreateResponse(ctx.Response())
+	} else if response != nil {
+		return fmt.Errorf("unexpected response type: %T", response)
+	}
+	return nil
+}
+
 // Base64 encoded, gzipped, json marshaled Swagger object
 var swaggerSpec = []string{
 
-	"H4sIAAAAAAAC/8xWXU/rOBD9K9bsPkak3WX3IW+7gFZISIvg6r4gHtxk0hrFH4ydogrlv1/ZzldJKQV6",
-	"dXlr48mZOcczZ/IMuZZGK1TOQvYMhhOX6JDCvyshhfM/hIIMHmukDSSguETIoAqHCdh8hZL7KCmUkLWE",
-	"bJaA2xgfJJTDJRI0TQL/l6XFV+F0PH0H3jXpos7d5XkPabhbDYimPS8gAcLHWhAWkDmqcZyk1CS5i9B/",
-	"n8KOTI1/3RqtLAZVLog03bRP/INcK4cqMOPGVCLnTmiVPlit/LMh1++EJWTwWzqInsZTmwbUmK1Am5Mw",
-	"HgQyuHVcFZwKhj6CdaXAoMDRa2lxd1XT5WJPwq0YryrmVshaqS3ja1HxRYVMqHBgN9ahHNVqP1Tsdg1X",
-	"wjqmyz4rJP6uDZIT8Yb6A98YDqU9mHB//ZyIbyDefdc6dwPwfR+oFw94VKmarjuHZms5jRhKtJYvg4ht",
-	"HdaRUMtJxV3gtOD+SqboWzwmGRIQxUGT003iDgRDIsezznUOQCLu/Kvj4LLS3A3BqpaL1hnGAoiic4Tt",
-	"+9mqocffI9MZIXd4g4812g9o9lEpehOc7zTBMdW3WO4hd1EIN6ImhboesZsnX4PsjpETqtRTh7i5uP3G",
-	"/rm+ZKUmJrkSpq6Ct8RZHGZQFYxwLfDJ94ATrvL4rSbMIq1Fjh4IElgj2Yg+P5mdzDwbbVBxIyCDP8Oj",
-	"JGygQC0de9Ayrj2vYKjisoAMvs87S/R+Ft4ddu/dbr8aQtJ2mzbJm5Fxizf3L9bYH7PZa7bYx6UT124S",
-	"+OuQF7eXZDC1WkpOm2CMriZlWdX6eGeNfM1bS+zF8y2j7T714li2Kx6t+1cXm2Mvwu3Rb7bnzn9QNJ/Q",
-	"9qjSxkot40zhUydjiOkbMn3uP4yaODkVOtyj8HkMeG+DDp9nO1rvdDqzMU1xFBkiVsefLTbMl5G8MYj/",
-	"oTsuy1/UBN18Teibeh99vwM+zf+nzeB4Q33lCfR1vlQ+RCCtO01rqiCDdD2H5r75EQAA//+LkYdogw0A",
-	"AA==",
+	"H4sIAAAAAAAC/8xYTW/jNhD9K8S0R2Fl70cPurW7QRFg0QbeopdFDow0SrgQSYWknDUC/feCH6LkSJEd",
+	"R0F9S8Th45s3M5yhHyGXvJYChdGQPUJNFeVoULn/vjLOjP2DCcjgvkG1gwQE5QgZVG4xAZ3fIafWijPB",
+	"eMMhWyVgdrU1YsLgLSpo2wT+LkuNz8JJv/oCvCsliyY3l18iZE3NXY9Yh/UCElB43zCFBWRGNTg8pJSK",
+	"U+Ohf/sIEye1druupdDoVLlQSqpN+GI/5FIYFM4zWtcVy6lhUqQ/tBT2W3/WrwpLyOCXtBc99as6daj+",
+	"tAJ1rlhtQSCDb4aKgqqCoLUgHRXoFVicS8CdYtOdRR6YuSO0qoi5QxKk1oRuWUVvKiRMuAW90wb5gKs+",
+	"iew+h69MGyLLeCokNtY1KsN8hOKCTQyDXB/tcAw/VYruwMe+S53vPfB1NJQ3P3BhqTa4ZfiweFQ97CxT",
+	"yyNXSA0WHVGiwraO15IR9NjjAHbfj43fJnKcDV8H++roReJ2XyARr4aQgQN3OGpNb51g4VxtFBO3I4Kd",
+	"4ZhgLKAx+h7v0QkJsOKoe667NycQasVy/Nz1iCOQFDV269C4rCQ1vbFo+E24x4cCsKK7v/fjscch4s/I",
+	"9Nll8QbvG9QnaHaqFLFlrSdb1tDVQ17OOHdRMDNwjTNxNfBunZyHsyP2oUpHwSiZ0uavQOK57Dohnyva",
+	"w45QJlKUCfPh/SSSwZ/mcPW65O2dGRAICLOJ69U5kLd7Uo18OtVhTn/6QH6aD+qxQpyogYVhopTjfrG5",
+	"+PYP+f3qkpRSEU4Fq5vKdRp/O/c9VRSDnmKYqSx+qBqiUW1ZjhYIEtii0h59/W71bmW9kzUKWjPI4IP7",
+	"lLiJ0gmfDmeKWz/G2sA4FpcFZPDvuhtxbHdze/tZ+vt0/+pN0jAdt8lBSz+Vt9dPxtL3q9VzbTLapaMp",
+	"rE3g0zEb94de1/YazqnauVZpGiU0qUJX75ol3dIw4kTx7KUi9Zx6vgDCyI7a/CGL3dKD7X6Rtfvpax8I",
+	"7Su0XVRaz1QTSgQ+dDI6m5iQ6WN86LS+cio0OKPwF2/w0gTtn1sTqfdxXLP+mGIRGTxWnL5udsTSSA4U",
+	"4p9olvXyf0qCrr5G7tfNnPt2Sni1/29Wg8MZ5pwr0PJ8qvxz5ZcO3i3zqRmeUid1ikGIkjNpK09fhm/Z",
+	"VUZPsIMtZThZnWFBTA1+S1XEk58S3qwlxV8JnC2qbaduoyrIIN2uob1u/wsAAP//bo/F4m4UAAA=",
 }
 
 // GetSwagger returns the content of the embedded swagger specification file

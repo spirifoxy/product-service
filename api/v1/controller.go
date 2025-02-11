@@ -15,11 +15,14 @@ type Controller struct {
 	group *echo.Group
 
 	productService domain.ProductService
+	reviewService  domain.ReviewService
 }
 
 func NewController(
 	e *echo.Echo,
+
 	productService domain.ProductService,
+	reviewService domain.ReviewService,
 ) api.GenController {
 	v1 := e.Group("/v1")
 
@@ -27,6 +30,7 @@ func NewController(
 		group: v1,
 
 		productService: productService,
+		reviewService:  reviewService,
 	}
 }
 

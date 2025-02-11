@@ -19,3 +19,20 @@ func mapProduct(p *dbgen.Product) domain.Product {
 		UpdatedAt:   p.UpdatedAt.Time,
 	}
 }
+
+func mapReview(r *dbgen.Review) domain.Review {
+	if r == nil {
+		return domain.Review{}
+	}
+
+	return domain.Review{
+		ID:        r.ID,
+		ProductID: r.ProductID,
+		FirstName: r.FirstName,
+		LastName:  r.LastName,
+		Text:      r.Text,
+		Rating:    uint8(r.Rating),
+		CreatedAt: r.CreatedAt.Time,
+		UpdatedAt: r.UpdatedAt.Time,
+	}
+}

@@ -2,20 +2,19 @@ package repository
 
 import (
 	"context"
-	"database/sql"
-	"errors"
 	"fmt"
 	"os"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/spirifoxy/product-service/dbgen"
-	"github.com/spirifoxy/product-service/domain"
 )
 
-const (
-	ErrMsgProductNotFound = "product not found"
-)
+type txKey struct{}
+
+type txHolder struct {
+	tx  pgx.Tx
+	qtx *dbgen.Queries
+}
 
 type PostgresRepository struct {
 	queries *dbgen.Queries
@@ -45,96 +44,42 @@ func (r *PostgresRepository) Shutdown() error {
 	return nil
 }
 
-func (r PostgresRepository) GetByID(ctx context.Context, id int64) (domain.Product, error) {
-	p, err := r.queries.GetProductByID(ctx, id)
-	if errors.Is(err, sql.ErrNoRows) {
-		return domain.Product{}, domain.NewNotFoundError(ErrMsgProductNotFound)
-	}
+func (r *PostgresRepository) BeginTx(ctx context.Context) (context.Context, error) {
+	tx, err := r.conn.Begin(ctx)
 	if err != nil {
-		return domain.Product{}, err
+		return ctx, err
 	}
 
-	return mapProduct(&p), nil
+	qtx := r.queries.WithTx(tx)
+	ctx = context.WithValue(ctx, txKey{}, txHolder{tx, qtx})
+	return ctx, nil
 }
 
-func (r PostgresRepository) List(ctx context.Context, offset int, limit int) ([]domain.Product, error) {
-	products, err := r.queries.ListProducts(ctx, dbgen.ListProductsParams{
-		Limit:  int32(limit),
-		Offset: int32(offset),
-	})
-	if err != nil {
-		return nil, err
+func (r *PostgresRepository) CommitTx(ctx context.Context) error {
+	v := ctx.Value(txKey{})
+	if v == nil {
+		return nil
 	}
 
-	result := make([]domain.Product, len(products))
-	for i, p := range products {
-		result[i] = mapProduct(&p)
+	txData := v.(txHolder)
+	return txData.tx.Commit(ctx)
+}
+func (r *PostgresRepository) RollbackTx(ctx context.Context) error {
+	v := ctx.Value(txKey{})
+	if v == nil {
+		return nil
 	}
-	return result, nil
+
+	txData := v.(txHolder)
+	return txData.tx.Rollback(ctx)
 }
 
-func (r PostgresRepository) Create(
-	ctx context.Context,
-	query CreateProduct,
-) (domain.Product, error) {
-	p, err := r.queries.CreateProduct(ctx, dbgen.CreateProductParams{
-		Name:        query.Name,
-		Description: query.Description,
-		PriceCents:  query.PriceCents,
-	})
-
-	product := mapProduct(&p)
-	return product, err
-}
-
-func (r PostgresRepository) Update(
-	ctx context.Context,
-	query UpdateProduct,
-) (domain.Product, error) {
-	var price pgtype.Int8
-	if query.PriceCents != nil {
-		if err := price.Scan(*query.PriceCents); err != nil {
-			return domain.Product{}, err
-		}
+func (r *PostgresRepository) getQueries(ctx context.Context) *dbgen.Queries {
+	v := ctx.Value(txKey{})
+	if v == nil {
+		return r.queries
 	}
 
-	var name pgtype.Text
-	if query.Name != nil {
-		if err := name.Scan(*query.Name); err != nil {
-			return domain.Product{}, err
-		}
-	}
-	var description pgtype.Text
-	if query.Description != nil {
-		if err := description.Scan(*query.Description); err != nil {
-			return domain.Product{}, err
-		}
-	}
-	var updatedAt pgtype.Timestamp
-	if err := updatedAt.Scan(query.UpdatedAt); err != nil {
-		return domain.Product{}, err
-	}
-
-	p, err := r.queries.UpdateProduct(ctx, dbgen.UpdateProductParams{
-		ID:          query.ID,
-		Name:        name,
-		Description: description,
-		PriceCents:  price,
-		UpdatedAt:   updatedAt,
-	})
-	product := mapProduct(&p)
-	if errors.Is(err, sql.ErrNoRows) {
-		return product, domain.NewNotFoundError(ErrMsgProductNotFound)
-	}
-
-	return product, err
-}
-
-func (r PostgresRepository) Delete(ctx context.Context, id int64) error {
-	err := r.queries.DeleteProduct(ctx, id)
-	if errors.Is(err, sql.ErrNoRows) {
-		return domain.NewNotFoundError(ErrMsgProductNotFound)
-	}
-
-	return err
+	txData := v.(txHolder)
+	return txData.qtx
 }

@@ -22,3 +22,16 @@ type UpdateProductQuery struct {
 	Description *string
 	PriceCents  *int64
 }
+
+type ReviewService interface {
+	ListReviews(ctx context.Context, productID int64, offset, limit int) ([]Review, error)
+	CreateReview(ctx context.Context, query CreateReviewQuery) (Review, error)
+}
+
+type CreateReviewQuery struct {
+	ProductID int64
+	FirstName string
+	LastName  string
+	Text      string
+	Rating    uint8
+}

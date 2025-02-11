@@ -31,6 +31,23 @@ type ProductEditRequest struct {
 	PriceCents  *int64  `json:"priceCents,omitempty"`
 }
 
+// Review defines model for Review.
+type Review struct {
+	FirstName string `json:"firstName"`
+	Id        int64  `json:"id"`
+	LastName  string `json:"lastName"`
+	Rating    int32  `json:"rating"`
+	Text      string `json:"text"`
+}
+
+// ReviewCreateRequest defines model for ReviewCreateRequest.
+type ReviewCreateRequest struct {
+	FirstName string `json:"firstName"`
+	LastName  string `json:"lastName"`
+	Rating    int32  `json:"rating"`
+	Text      string `json:"text"`
+}
+
 // Limit defines model for Limit.
 type Limit = int
 
@@ -51,8 +68,22 @@ type ProductsResponse struct {
 	Products []Product `json:"products"`
 }
 
+// ReviewResponse defines model for ReviewResponse.
+type ReviewResponse = Review
+
+// ReviewsResponse List of reviews
+type ReviewsResponse struct {
+	Reviews []Review `json:"reviews"`
+}
+
 // V1ProductsListParams defines parameters for V1ProductsList.
 type V1ProductsListParams struct {
+	Offset *Offset `form:"offset,omitempty" json:"offset,omitempty"`
+	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// V1ProductReviewsListParams defines parameters for V1ProductReviewsList.
+type V1ProductReviewsListParams struct {
 	Offset *Offset `form:"offset,omitempty" json:"offset,omitempty"`
 	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
 }
@@ -62,3 +93,6 @@ type V1ProductCreateJSONRequestBody = ProductCreateRequest
 
 // V1ProductEditJSONRequestBody defines body for V1ProductEdit for application/json ContentType.
 type V1ProductEditJSONRequestBody = ProductEditRequest
+
+// V1ProductReviewCreateJSONRequestBody defines body for V1ProductReviewCreate for application/json ContentType.
+type V1ProductReviewCreateJSONRequestBody = ReviewCreateRequest

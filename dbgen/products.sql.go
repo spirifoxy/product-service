@@ -15,11 +15,9 @@ const createProduct = `-- name: CreateProduct :one
 INSERT INTO products (
     name,
     description,
-    price_cents,
-    created_at,
-    updated_at
+    price_cents
 ) VALUES (
-    $1, $2, $3, $4, $5
+    $1, $2, $3
 ) RETURNING id, name, description, price_cents, created_at, updated_at
 `
 
@@ -27,18 +25,10 @@ type CreateProductParams struct {
 	Name        string
 	Description string
 	PriceCents  int64
-	CreatedAt   pgtype.Timestamp
-	UpdatedAt   pgtype.Timestamp
 }
 
 func (q *Queries) CreateProduct(ctx context.Context, arg CreateProductParams) (Product, error) {
-	row := q.db.QueryRow(ctx, createProduct,
-		arg.Name,
-		arg.Description,
-		arg.PriceCents,
-		arg.CreatedAt,
-		arg.UpdatedAt,
-	)
+	row := q.db.QueryRow(ctx, createProduct, arg.Name, arg.Description, arg.PriceCents)
 	var i Product
 	err := row.Scan(
 		&i.ID,

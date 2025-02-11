@@ -24,9 +24,10 @@ func main() {
 	}()
 
 	productService := service.NewProductService(postgresRepo)
+	reviewService := service.NewReviewService(postgresRepo)
 
 	controllers := []api.GenController{
-		v1.NewController(e, productService),
+		v1.NewController(e, productService, reviewService),
 	}
 
 	for _, ctrl := range controllers {

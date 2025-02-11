@@ -2,7 +2,9 @@ package v1
 
 import (
 	"context"
+	"net/http"
 
+	"github.com/labstack/echo/v4"
 	"github.com/spirifoxy/product-service/api/v1/_gen"
 	"github.com/spirifoxy/product-service/api/v1/responses"
 )
@@ -18,17 +20,9 @@ func (c Controller) V1ProductsList(ctx context.Context, request _gen.V1ProductsL
 		limit = *request.Params.Limit
 	}
 
-	products, err := c.productService.ListProducts(
-		ctx,
-		offset,
-		limit,
-	)
+	products, err := c.productService.ListProducts(ctx, offset, limit)
 	if err != nil {
-		return _gen.V1ProductsList500JSONResponse{
-			ErrorResponseJSONResponse: _gen.ErrorResponseJSONResponse{
-				Message: err.Error(),
-			},
-		}, nil
+		return nil, echo.NewHTTPError(http.StatusInternalServerError, err.Error())
 	}
 
 	return _gen.V1ProductsList200JSONResponse{

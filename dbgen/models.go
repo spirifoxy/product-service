@@ -29,7 +29,7 @@ type Review struct {
 	FirstName string
 	LastName  string
 	Text      string
-	Rating    int32
+	Rating    int16
 	CreatedAt pgtype.Timestamp
 	UpdatedAt pgtype.Timestamp
 }
