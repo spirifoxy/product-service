@@ -1,5 +1,6 @@
 SQLC_VERSION=v1.28
 DEEPMAP_VERSION=v2.4
+GOLANGCI_LINT_VERSION=v1.63.4
 
 # Install atlas, sqlc and oapi-codegen
 .PHONY: install-tools
@@ -7,6 +8,7 @@ install-tools:
 	go install github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen@${DEEPMAP_VERSION}
 	go install github.com/sqlc-dev/sqlc/cmd/sqlc@${SQLC_VERSION}
 	curl -sSf https://atlasgo.sh | sh
+	curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/HEAD/install.sh | sh -s -- -b $(go env GOPATH)/bin ${GOLANGCI_LINT_VERSION}
 
 # Generate SQLC code
 .PHONY: sqlc
@@ -22,6 +24,11 @@ upb:
 .PHONY: downv
 downv:
 	docker-compose down -v
+
+# Run linters
+.PHONY: lint
+lint:
+	golangci-lint run
 
 # Create a new migration
 .PHONY: migrate-create

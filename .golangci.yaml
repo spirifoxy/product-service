@@ -1,0 +1,17 @@
+# https://golangci-lint.run/usage/linters/
+linters:
+  presets:
+    - bugs
+    - comment
+    - complexity
+    - error
+    - format
+    - metalinter
+    - performance
+    - sql
+    - unused
+
+issues:
+  exclude-dirs:
+    - api/v1/_gen
+    - dbgen

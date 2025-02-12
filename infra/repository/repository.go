@@ -15,7 +15,7 @@ import (
 
 type ProductRepository interface {
 	GetProductByID(ctx context.Context, id int64) (domain.Product, error)
-	ListProducts(ctx context.Context, offset, limit int) ([]domain.Product, error)
+	ListProducts(ctx context.Context, offset, limit int32) ([]domain.Product, error)
 	CreateProduct(ctx context.Context, query CreateProduct) (domain.Product, error)
 	UpdateProduct(ctx context.Context, query UpdateProduct) (domain.Product, error)
 	DeleteProduct(ctx context.Context, id int64) error
@@ -38,7 +38,7 @@ type UpdateProduct struct {
 }
 
 type ReviewRepository interface {
-	ListReviews(ctx context.Context, productID int64, offset, limit int) ([]domain.Review, error)
+	ListReviews(ctx context.Context, productID int64, offset, limit int32) ([]domain.Review, error)
 	CreateReview(ctx context.Context, query CreateReview) (domain.Review, error)
 	CalculateProductRating(ctx context.Context, productID int64) (float64, error)
 	UpdateReview(ctx context.Context, query UpdateReview) (domain.Review, error)

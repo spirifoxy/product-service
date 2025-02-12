@@ -2,6 +2,7 @@ package v1
 
 import (
 	"context"
+	"errors"
 	"net/http"
 
 	"github.com/labstack/echo/v4"
@@ -14,11 +15,10 @@ func (c Controller) V1ProductDelete(ctx context.Context, request _gen.V1ProductD
 		ctx,
 		request.ProductId,
 	)
-
 	if err != nil {
 		status := http.StatusInternalServerError
-		switch err.(type) {
-		case domain.NotFoundError:
+		var notFoundErr domain.NotFoundError
+		if errors.As(err, &notFoundErr) {
 			status = http.StatusNotFound
 		}
 		return nil, echo.NewHTTPError(status, err.Error())

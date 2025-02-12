@@ -29,7 +29,7 @@ func NewNotificationService(client *redis.Client, channelPrefix string) domain.N
 }
 
 func (s *redisNotificationService) PublishReviewEvent(
-	ctx context.Context,
+	_ context.Context,
 	eventType domain.EventType,
 	review domain.Review,
 ) error {
@@ -45,7 +45,12 @@ func (s *redisNotificationService) PublishReviewEvent(
 	}
 
 	channel := fmt.Sprintf("%s:%d", s.channelPrefix, review.ProductID)
-	return s.client.Publish(channel, data).Err()
+	err = s.client.Publish(channel, data).Err()
+	if err != nil {
+		return fmt.Errorf("failed to publish review event: %w", err)
+	}
+
+	return nil
 }
 
 type ReviewEventModel struct {

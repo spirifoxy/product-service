@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/spirifoxy/product-service/dbgen"
@@ -17,30 +18,30 @@ const (
 
 func (r PostgresRepository) GetProductByID(ctx context.Context, id int64) (domain.Product, error) {
 	p, err := r.getQueries(ctx).GetProductByID(ctx, id)
-	if errors.Is(err, sql.ErrNoRows) {
-		return domain.Product{}, domain.NewNotFoundError(ErrMsgProductNotFound)
-	}
 	if err != nil {
-		return domain.Product{}, err
+		if errors.Is(err, sql.ErrNoRows) {
+			return domain.Product{}, domain.NewNotFoundError(ErrMsgProductNotFound)
+		}
+		return domain.Product{}, fmt.Errorf("failed to get product by id: %w", err)
 	}
 
 	return mapProduct(p.Product, p.AverageRating)
 }
 
-func (r PostgresRepository) ListProducts(ctx context.Context, offset int, limit int) ([]domain.Product, error) {
+func (r PostgresRepository) ListProducts(ctx context.Context, offset, limit int32) ([]domain.Product, error) {
 	products, err := r.getQueries(ctx).ListProducts(ctx, dbgen.ListProductsParams{
 		Limit:  int32(limit),
 		Offset: int32(offset),
 	})
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("failed to list products: %w", err)
 	}
 
 	result := make([]domain.Product, len(products))
 	for i, p := range products {
 		r, err := mapProduct(p.Product, p.AverageRating)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("failed to map product: %w", err)
 		}
 
 		result[i] = r
@@ -55,7 +56,7 @@ func (r PostgresRepository) CreateProduct(ctx context.Context, query CreateProdu
 		PriceCents:  query.PriceCents,
 	})
 	if err != nil {
-		return domain.Product{}, err
+		return domain.Product{}, fmt.Errorf("failed to create product: %w", err)
 	}
 
 	rating := pgtype.Numeric{} // no reviews for the fresh product
@@ -65,7 +66,7 @@ func (r PostgresRepository) CreateProduct(ctx context.Context, query CreateProdu
 func (r PostgresRepository) UpdateProduct(ctx context.Context, query UpdateProduct) (domain.Product, error) {
 	dbQuery, err := editProductQueryToDB(query)
 	if err != nil {
-		return domain.Product{}, err
+		return domain.Product{}, fmt.Errorf("failed to edit product query to db: %w", err)
 	}
 
 	p, err := r.getQueries(ctx).UpdateProduct(ctx, dbQuery)
@@ -82,5 +83,5 @@ func (r PostgresRepository) DeleteProduct(ctx context.Context, id int64) error {
 		return domain.NewNotFoundError(ErrMsgReviewNotFound)
 	}
 
-	return err
+	return fmt.Errorf("failed to delete product: %w", err)
 }

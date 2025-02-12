@@ -36,18 +36,18 @@ func NewPostgresRepository(url string) *PostgresRepository {
 
 var _ ProductRepository = PostgresRepository{}
 
-func (r *PostgresRepository) Shutdown() error {
+func (r PostgresRepository) Shutdown() error {
 	if err := r.conn.Close(context.Background()); err != nil {
-		return err
+		return fmt.Errorf("failed to close connection: %w", err)
 	}
 
 	return nil
 }
 
-func (r *PostgresRepository) BeginTx(ctx context.Context) (context.Context, error) {
+func (r PostgresRepository) BeginTx(ctx context.Context) (context.Context, error) {
 	tx, err := r.conn.Begin(ctx)
 	if err != nil {
-		return ctx, err
+		return ctx, fmt.Errorf("failed to begin transaction: %w", err)
 	}
 
 	qtx := r.queries.WithTx(tx)
@@ -55,26 +55,36 @@ func (r *PostgresRepository) BeginTx(ctx context.Context) (context.Context, erro
 	return ctx, nil
 }
 
-func (r *PostgresRepository) CommitTx(ctx context.Context) error {
+func (r PostgresRepository) CommitTx(ctx context.Context) error {
 	v := ctx.Value(txKey{})
 	if v == nil {
 		return nil
 	}
 
 	txData := v.(txHolder)
-	return txData.tx.Commit(ctx)
+	err := txData.tx.Commit(ctx)
+	if err != nil {
+		return fmt.Errorf("failed to commit transaction: %w", err)
+	}
+	return nil
 }
-func (r *PostgresRepository) RollbackTx(ctx context.Context) error {
+
+func (r PostgresRepository) RollbackTx(ctx context.Context) error {
 	v := ctx.Value(txKey{})
 	if v == nil {
 		return nil
 	}
 
 	txData := v.(txHolder)
-	return txData.tx.Rollback(ctx)
+	err := txData.tx.Rollback(ctx)
+	if err != nil {
+		return fmt.Errorf("failed to rollback transaction: %w", err)
+	}
+
+	return nil
 }
 
-func (r *PostgresRepository) getQueries(ctx context.Context) *dbgen.Queries {
+func (r PostgresRepository) getQueries(ctx context.Context) *dbgen.Queries {
 	v := ctx.Value(txKey{})
 	if v == nil {
 		return r.queries

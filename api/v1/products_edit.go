@@ -2,6 +2,7 @@ package v1
 
 import (
 	"context"
+	"errors"
 	"net/http"
 
 	"github.com/labstack/echo/v4"
@@ -17,14 +18,14 @@ func (c Controller) V1ProductEdit(ctx context.Context, request _gen.V1ProductEdi
 		Description: request.Body.Description,
 		PriceCents:  request.Body.PriceCents,
 	})
-
 	if err != nil {
 		status := http.StatusInternalServerError
-		switch err.(type) {
-		case domain.ValidationError:
-			status = http.StatusBadRequest
-		case domain.NotFoundError:
+		var notFoundErr domain.NotFoundError
+		var validationErr domain.ValidationError
+		if errors.As(err, &notFoundErr) {
 			status = http.StatusNotFound
+		} else if errors.As(err, &validationErr) {
+			status = http.StatusBadRequest
 		}
 		return nil, echo.NewHTTPError(status, err.Error())
 	}

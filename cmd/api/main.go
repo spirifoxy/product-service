@@ -70,7 +70,7 @@ func main() {
 	}
 
 	port := getEnv("PORT", "8080")
-	e.Logger.Fatal(e.Start(fmt.Sprintf(":%s", port)))
+	e.Logger.Fatal(e.Start(":" + port))
 }
 
 func getEnv(key, defaultValue string) string {
@@ -87,7 +87,7 @@ func receiverServiceSimulation(redisClient *redis.Client) *external.ReceiverServ
 	receiver.RegisterHandler(domain.EventTypeReviewDeleted, external.DeleteEventHandler)
 
 	ctx := context.Background()
-	err := receiver.Subscribe(ctx, fmt.Sprintf("%s:*", ReviewChannelPrefix))
+	err := receiver.Subscribe(ctx, ReviewChannelPrefix+":*")
 	if err != nil {
 		fmt.Println(err)
 	}

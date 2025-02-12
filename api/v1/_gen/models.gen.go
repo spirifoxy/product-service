@@ -57,10 +57,10 @@ type ReviewEditRequest struct {
 }
 
 // Limit defines model for Limit.
-type Limit = int
+type Limit = int32
 
 // Offset defines model for Offset.
-type Offset = int
+type Offset = int32
 
 // ProductID defines model for ProductID.
 type ProductID = int64

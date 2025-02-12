@@ -2,6 +2,7 @@ package v1
 
 import (
 	"context"
+	"errors"
 	"net/http"
 
 	"github.com/labstack/echo/v4"
@@ -12,8 +13,12 @@ import (
 
 func (c Controller) V1ProductReviewEdit(ctx context.Context, request _gen.V1ProductReviewEditRequestObject) (_gen.V1ProductReviewEditResponseObject, error) {
 	var rating *uint8
-	if request.Body.Rating != nil {
-		r := uint8(*request.Body.Rating)
+	requestRating := request.Body.Rating
+	if requestRating != nil {
+		if *requestRating < 1 || *requestRating > 5 {
+			return nil, echo.NewHTTPError(http.StatusBadRequest, "rating must be between 1 and 5")
+		}
+		r := uint8(*requestRating) //nolint:gosec
 		rating = &r
 	}
 
@@ -24,14 +29,14 @@ func (c Controller) V1ProductReviewEdit(ctx context.Context, request _gen.V1Prod
 		Text:      request.Body.Text,
 		Rating:    rating,
 	})
-
 	if err != nil {
 		status := http.StatusInternalServerError
-		switch err.(type) {
-		case domain.ValidationError:
-			status = http.StatusBadRequest
-		case domain.NotFoundError:
+		var notFoundErr domain.NotFoundError
+		var validationErr domain.ValidationError
+		if errors.As(err, &notFoundErr) {
 			status = http.StatusNotFound
+		} else if errors.As(err, &validationErr) {
+			status = http.StatusBadRequest
 		}
 		return nil, echo.NewHTTPError(status, err.Error())
 	}
@@ -39,5 +44,4 @@ func (c Controller) V1ProductReviewEdit(ctx context.Context, request _gen.V1Prod
 	return _gen.V1ProductReviewEdit200JSONResponse{
 		ReviewResponseJSONResponse: responses.ReviewToReponse(review),
 	}, nil
-
 }

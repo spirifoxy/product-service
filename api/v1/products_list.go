@@ -10,12 +10,12 @@ import (
 )
 
 func (c Controller) V1ProductsList(ctx context.Context, request _gen.V1ProductsListRequestObject) (_gen.V1ProductsListResponseObject, error) {
-	offset := 0
+	offset := int32(0)
 	if request.Params.Offset != nil {
 		offset = *request.Params.Offset
 	}
 
-	limit := 100
+	limit := int32(100)
 	if request.Params.Limit != nil {
 		limit = *request.Params.Limit
 	}

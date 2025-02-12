@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"strconv"
 	"time"
 
@@ -12,7 +13,7 @@ import (
 	"github.com/spirifoxy/product-service/domain"
 )
 
-func (r PostgresRepository) ListReviews(ctx context.Context, productID int64, offset int, limit int) ([]domain.Review, error) {
+func (r PostgresRepository) ListReviews(ctx context.Context, productID int64, offset int32, limit int32) ([]domain.Review, error) {
 	if limit == 0 {
 		// if no limit provided, return all reviews
 		limit = -1
@@ -24,7 +25,7 @@ func (r PostgresRepository) ListReviews(ctx context.Context, productID int64, of
 		Offset:    int32(offset),
 	})
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("failed to list reviews: %w", err)
 	}
 
 	result := make([]domain.Review, len(reviews))
@@ -37,10 +38,15 @@ func (r PostgresRepository) ListReviews(ctx context.Context, productID int64, of
 func (r PostgresRepository) CreateReview(ctx context.Context, query CreateReview) (domain.Review, error) {
 	txCtx, err := r.BeginTx(ctx)
 	if err != nil {
-		return domain.Review{}, err
+		return domain.Review{}, fmt.Errorf("failed to begin transaction: %w", err)
 	}
 
-	defer r.RollbackTx(txCtx)
+	defer func() {
+		err := r.RollbackTx(txCtx)
+		if err != nil {
+			fmt.Println(err)
+		}
+	}()
 
 	qtx := r.getQueries(txCtx)
 	dbReview, err := qtx.CreateReview(ctx, dbgen.CreateReviewParams{
@@ -51,25 +57,28 @@ func (r PostgresRepository) CreateReview(ctx context.Context, query CreateReview
 		Rating:    int16(query.Rating),
 	})
 	if err != nil {
-		return domain.Review{}, err
+		return domain.Review{}, fmt.Errorf("failed to create review: %w", err)
 	}
 
 	err = r.updateProductRating(txCtx, query.ProductID)
 	if err != nil {
-		return domain.Review{}, err
+		return domain.Review{}, fmt.Errorf("failed to update product rating: %w", err)
 	}
 
 	err = r.CommitTx(txCtx)
 	if err != nil {
-		return domain.Review{}, err
+		return domain.Review{}, fmt.Errorf("failed to commit transaction: %w", err)
 	}
 
 	return mapReview(&dbReview), nil
 }
 
-func (r *PostgresRepository) CalculateProductRating(ctx context.Context, productID int64) (float64, error) {
+func (r PostgresRepository) CalculateProductRating(ctx context.Context, productID int64) (float64, error) {
 	rating, err := r.getQueries(ctx).CalculateProductRating(ctx, productID)
-	return rating, err
+	if err != nil {
+		return 0, fmt.Errorf("failed to calculate product rating: %w", err)
+	}
+	return rating, nil
 }
 
 func (r PostgresRepository) UpdateReview(ctx context.Context, query UpdateReview) (domain.Review, error) {
@@ -80,76 +89,86 @@ func (r PostgresRepository) UpdateReview(ctx context.Context, query UpdateReview
 
 	txCtx, err := r.BeginTx(ctx)
 	if err != nil {
-		return domain.Review{}, err
+		return domain.Review{}, fmt.Errorf("failed to begin transaction: %w", err)
 	}
-	defer r.RollbackTx(txCtx)
+	defer func() {
+		err := r.RollbackTx(txCtx)
+		if err != nil {
+			fmt.Println(err)
+		}
+	}()
 
 	qtx := r.getQueries(txCtx)
 	dbReview, err := qtx.UpdateReview(ctx, dbQuery)
-	review := mapReview(&dbReview)
-	if errors.Is(err, sql.ErrNoRows) {
-		return review, domain.NewNotFoundError(ErrMsgReviewNotFound)
-	}
 	if err != nil {
-		return domain.Review{}, err
+		if errors.Is(err, sql.ErrNoRows) {
+			return domain.Review{}, domain.NewNotFoundError(ErrMsgReviewNotFound)
+		}
+		return domain.Review{}, fmt.Errorf("failed to update review: %w", err)
 	}
 
 	err = r.updateProductRating(txCtx, dbReview.ProductID)
 	if err != nil {
-		return domain.Review{}, err
+		return domain.Review{}, fmt.Errorf("failed to update product rating: %w", err)
 	}
 
 	err = r.CommitTx(txCtx)
 	if err != nil {
-		return domain.Review{}, err
+		return domain.Review{}, fmt.Errorf("failed to commit transaction: %w", err)
 	}
 
-	return review, err
+	review := mapReview(&dbReview)
+	return review, nil
 }
 
 func (r PostgresRepository) DeleteReview(ctx context.Context, id int64) (domain.Review, error) {
 	txCtx, err := r.BeginTx(ctx)
 	if err != nil {
-		return domain.Review{}, err
+		return domain.Review{}, fmt.Errorf("failed to begin transaction: %w", err)
 	}
-	defer r.RollbackTx(txCtx)
+	defer func() {
+		err := r.RollbackTx(txCtx)
+		if err != nil {
+			fmt.Println(err)
+		}
+	}()
 
 	qtx := r.getQueries(txCtx)
 	dbReview, err := qtx.DeleteReview(ctx, id)
-	if errors.Is(err, sql.ErrNoRows) {
-		return domain.Review{}, domain.NewNotFoundError(ErrMsgReviewNotFound)
-	}
 	if err != nil {
-		return domain.Review{}, err
+		if errors.Is(err, sql.ErrNoRows) {
+			return domain.Review{}, domain.NewNotFoundError(ErrMsgReviewNotFound)
+		}
+		return domain.Review{}, fmt.Errorf("failed to delete review: %w", err)
 	}
 
 	err = r.updateProductRating(txCtx, dbReview.ProductID)
 	if err != nil {
-		return domain.Review{}, err
+		return domain.Review{}, fmt.Errorf("failed to update product rating: %w", err)
 	}
 
 	err = r.CommitTx(txCtx)
 	if err != nil {
-		return domain.Review{}, err
+		return domain.Review{}, fmt.Errorf("failed to commit transaction: %w", err)
 	}
 
 	review := mapReview(&dbReview)
-	return review, err
+	return review, nil
 }
 
-func (r *PostgresRepository) updateProductRating(ctx context.Context, productID int64) error {
+func (r PostgresRepository) updateProductRating(ctx context.Context, productID int64) error {
 	rating, err := r.CalculateProductRating(ctx, productID)
 	if err != nil {
-		return err
+		return fmt.Errorf("failed to calculate product rating: %w", err)
 	}
 
 	var ratingNumeric pgtype.Numeric
 	if err := ratingNumeric.Scan(strconv.FormatFloat(rating, 'f', 2, 64)); err != nil {
-		return err
+		return fmt.Errorf("failed to scan rating numeric: %w", err)
 	}
 	var updatedAt pgtype.Timestamp
 	if err := updatedAt.Scan(time.Now()); err != nil {
-		return err
+		return fmt.Errorf("failed to scan updated at timestamp: %w", err)
 	}
 
 	err = r.getQueries(ctx).UpsertProductRating(ctx, dbgen.UpsertProductRatingParams{
@@ -157,5 +176,5 @@ func (r *PostgresRepository) updateProductRating(ctx context.Context, productID 
 		AverageRating: ratingNumeric,
 		UpdatedAt:     updatedAt,
 	})
-	return err
+	return fmt.Errorf("failed to upsert product rating: %w", err)
 }

@@ -4,7 +4,7 @@ import "context"
 
 type ProductService interface {
 	GetProduct(ctx context.Context, id int64) (Product, error)
-	ListProducts(ctx context.Context, offset, limit int) ([]Product, error)
+	ListProducts(ctx context.Context, offset, limit int32) ([]Product, error)
 	CreateProduct(ctx context.Context, query CreateProductQuery) (Product, error)
 	UpdateProduct(ctx context.Context, query UpdateProductQuery) (Product, error)
 	DeleteProduct(ctx context.Context, id int64) error
@@ -24,7 +24,7 @@ type UpdateProductQuery struct {
 }
 
 type ReviewService interface {
-	ListReviews(ctx context.Context, productID int64, offset, limit int) ([]Review, error)
+	ListReviews(ctx context.Context, productID int64, offset, limit int32) ([]Review, error)
 	CreateReview(ctx context.Context, query CreateReviewQuery) (Review, error)
 	UpdateReview(ctx context.Context, query UpdateReviewQuery) (Review, error)
 	DeleteReview(ctx context.Context, id int64) error

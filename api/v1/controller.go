@@ -1,6 +1,7 @@
 package v1
 
 import (
+	"errors"
 	"fmt"
 	"os"
 
@@ -10,6 +11,8 @@ import (
 	"github.com/spirifoxy/product-service/api/v1/_gen"
 	"github.com/spirifoxy/product-service/domain"
 )
+
+var errRequestBodyEmpty = errors.New("request body is empty")
 
 type Controller struct {
 	group *echo.Group
@@ -34,7 +37,7 @@ func NewController(
 	}
 }
 
-func (c *Controller) Register() {
+func (c Controller) Register() {
 	swagger, err := _gen.GetSwagger()
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "error loading swagger spec\n: %s", err)

@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"github.com/spirifoxy/product-service/domain"
@@ -23,10 +24,10 @@ func NewReviewService(
 	}
 }
 
-func (s *ReviewService) ListReviews(ctx context.Context, productID int64, offset, limit int) ([]domain.Review, error) {
+func (s *ReviewService) ListReviews(ctx context.Context, productID int64, offset, limit int32) ([]domain.Review, error) {
 	reviews, err := s.reviewRepo.ListReviews(ctx, productID, offset, limit)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("failed to list reviews: %w", err)
 	}
 
 	return reviews, nil
@@ -44,7 +45,7 @@ func (s *ReviewService) CreateReview(ctx context.Context, query domain.CreateRev
 		UpdatedAt: now,
 	})
 	if err != nil {
-		return review, err
+		return review, fmt.Errorf("failed to create review: %w", err)
 	}
 
 	err = s.notificationService.PublishReviewEvent(
@@ -52,7 +53,10 @@ func (s *ReviewService) CreateReview(ctx context.Context, query domain.CreateRev
 		domain.EventTypeReviewCreated,
 		review,
 	)
-	return review, err
+	if err != nil {
+		return review, fmt.Errorf("failed to publish review event: %w", err)
+	}
+	return review, nil
 }
 
 func (s *ReviewService) UpdateReview(ctx context.Context, query domain.UpdateReviewQuery) (domain.Review, error) {
@@ -68,9 +72,8 @@ func (s *ReviewService) UpdateReview(ctx context.Context, query domain.UpdateRev
 		Rating:    query.Rating,
 		UpdatedAt: time.Now(),
 	})
-
 	if err != nil {
-		return review, err
+		return review, fmt.Errorf("failed to update review: %w", err)
 	}
 
 	err = s.notificationService.PublishReviewEvent(
@@ -78,13 +81,16 @@ func (s *ReviewService) UpdateReview(ctx context.Context, query domain.UpdateRev
 		domain.EventTypeReviewUpdated,
 		review,
 	)
-	return review, err
+	if err != nil {
+		return review, fmt.Errorf("failed to publish review event: %w", err)
+	}
+	return review, nil
 }
 
 func (s *ReviewService) DeleteReview(ctx context.Context, id int64) error {
 	review, err := s.reviewRepo.DeleteReview(ctx, id)
 	if err != nil {
-		return err
+		return fmt.Errorf("failed to delete review: %w", err)
 	}
 
 	err = s.notificationService.PublishReviewEvent(
@@ -92,5 +98,5 @@ func (s *ReviewService) DeleteReview(ctx context.Context, id int64) error {
 		domain.EventTypeReviewDeleted,
 		review,
 	)
-	return err
+	return fmt.Errorf("failed to delete review: %w", err)
 }

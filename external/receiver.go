@@ -13,7 +13,7 @@ import (
 
 type MessageHandler func(ctx context.Context, event service.NotificationEvent) error
 
-// ReceiverService is only a dummy "simulated" service, it's not part of the application
+// ReceiverService is only a dummy "simulated" service, it's not part of the application.
 type ReceiverService struct {
 	client   *redis.Client
 	handlers map[domain.EventType][]MessageHandler
@@ -60,7 +60,12 @@ func (s *ReceiverService) Subscribe(ctx context.Context, channelPattern string) 
 }
 
 func (s *ReceiverService) Unsubscribe() error {
-	return s.pubsub.Close()
+	err := s.pubsub.Close()
+	if err != nil {
+		return fmt.Errorf("failed to close subscriber: %w", err)
+	}
+
+	return nil
 }
 
 func (s *ReceiverService) RegisterHandler(eventType domain.EventType, handler MessageHandler) {
@@ -70,19 +75,19 @@ func (s *ReceiverService) RegisterHandler(eventType domain.EventType, handler Me
 	s.handlers[eventType] = append(s.handlers[eventType], handler)
 }
 
-func CreateEventHandler(ctx context.Context, event service.NotificationEvent) error {
+func CreateEventHandler(_ context.Context, event service.NotificationEvent) error {
 	fmt.Printf("received create event: ProductID=%d, Text=%s",
 		event.ProductID, event.Review.Text)
 	return nil
 }
 
-func UpdateEventHandler(ctx context.Context, event service.NotificationEvent) error {
+func UpdateEventHandler(_ context.Context, event service.NotificationEvent) error {
 	fmt.Printf("received update event: ProductID=%d, Text=%s",
 		event.ProductID, event.Review.Text)
 	return nil
 }
 
-func DeleteEventHandler(ctx context.Context, event service.NotificationEvent) error {
+func DeleteEventHandler(_ context.Context, event service.NotificationEvent) error {
 	fmt.Printf("received delete event: ProductID=%d", event.ProductID)
 	return nil
 }

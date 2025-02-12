@@ -1,6 +1,8 @@
 package repository
 
 import (
+	"fmt"
+
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/spirifoxy/product-service/dbgen"
 	"github.com/spirifoxy/product-service/domain"
@@ -9,7 +11,7 @@ import (
 func mapProduct(p dbgen.Product, rating pgtype.Numeric) (domain.Product, error) {
 	ratingFloat, err := rating.Float64Value()
 	if err != nil {
-		return domain.Product{}, err
+		return domain.Product{}, fmt.Errorf("failed to convert rating to float64: %w", err)
 	}
 
 	return domain.Product{
@@ -34,7 +36,7 @@ func mapReview(r *dbgen.Review) domain.Review {
 		FirstName: r.FirstName,
 		LastName:  r.LastName,
 		Text:      r.Text,
-		Rating:    uint8(r.Rating),
+		Rating:    uint8(r.Rating), //nolint:gosec
 		CreatedAt: r.CreatedAt.Time,
 		UpdatedAt: r.UpdatedAt.Time,
 	}
@@ -45,25 +47,25 @@ func editProductQueryToDB(query UpdateProduct) (dbgen.UpdateProductParams, error
 	var price pgtype.Int8
 	if query.PriceCents != nil {
 		if err := price.Scan(*query.PriceCents); err != nil {
-			return empty, err
+			return empty, fmt.Errorf("failed to convert price to int: %w", err)
 		}
 	}
 
 	var name pgtype.Text
 	if query.Name != nil {
 		if err := name.Scan(*query.Name); err != nil {
-			return empty, err
+			return empty, fmt.Errorf("failed to convert name to string: %w", err)
 		}
 	}
 	var description pgtype.Text
 	if query.Description != nil {
 		if err := description.Scan(*query.Description); err != nil {
-			return empty, err
+			return empty, fmt.Errorf("failed to convert description to string: %w", err)
 		}
 	}
 	var updatedAt pgtype.Timestamp
 	if err := updatedAt.Scan(query.UpdatedAt); err != nil {
-		return empty, err
+		return empty, fmt.Errorf("failed to convert updated_at to timestamp: %w", err)
 	}
 
 	return dbgen.UpdateProductParams{
@@ -80,30 +82,30 @@ func editReviewQueryToDB(query UpdateReview) (dbgen.UpdateReviewParams, error) {
 	var firstName pgtype.Text
 	if query.FirstName != nil {
 		if err := firstName.Scan(*query.FirstName); err != nil {
-			return empty, err
+			return empty, fmt.Errorf("failed to convert first_name to string: %w", err)
 		}
 	}
 	var lastName pgtype.Text
 	if query.LastName != nil {
 		if err := lastName.Scan(*query.LastName); err != nil {
-			return empty, err
+			return empty, fmt.Errorf("failed to convert last_name to string: %w", err)
 		}
 	}
 	var text pgtype.Text
 	if query.Text != nil {
 		if err := text.Scan(*query.Text); err != nil {
-			return empty, err
+			return empty, fmt.Errorf("failed to convert text to string: %w", err)
 		}
 	}
 	var rating pgtype.Int2
 	if query.Rating != nil {
 		if err := rating.Scan(int64(*query.Rating)); err != nil {
-			return empty, err
+			return empty, fmt.Errorf("failed to convert rating to int: %w", err)
 		}
 	}
 	var updatedAt pgtype.Timestamp
 	if err := updatedAt.Scan(query.UpdatedAt); err != nil {
-		return empty, err
+		return empty, fmt.Errorf("failed to convert updated_at to timestamp: %w", err)
 	}
 
 	return dbgen.UpdateReviewParams{
