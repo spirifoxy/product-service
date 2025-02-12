@@ -6,19 +6,21 @@ import (
 	"github.com/spirifoxy/product-service/domain"
 )
 
-func mapProduct(p *dbgen.Product) domain.Product {
-	if p == nil {
-		return domain.Product{}
+func mapProduct(p dbgen.Product, rating pgtype.Numeric) (domain.Product, error) {
+	ratingFloat, err := rating.Float64Value()
+	if err != nil {
+		return domain.Product{}, err
 	}
 
 	return domain.Product{
-		ID:          p.ID,
-		Name:        p.Name,
-		Description: p.Description,
-		PriceCents:  p.PriceCents,
-		CreatedAt:   p.CreatedAt.Time,
-		UpdatedAt:   p.UpdatedAt.Time,
-	}
+		ID:            p.ID,
+		Name:          p.Name,
+		Description:   p.Description,
+		PriceCents:    p.PriceCents,
+		AverageRating: ratingFloat.Float64,
+		CreatedAt:     p.CreatedAt.Time,
+		UpdatedAt:     p.UpdatedAt.Time,
+	}, nil
 }
 
 func mapReview(r *dbgen.Review) domain.Review {

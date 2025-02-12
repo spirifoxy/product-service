@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/spirifoxy/product-service/dbgen"
 	"github.com/spirifoxy/product-service/domain"
 )
@@ -23,7 +24,7 @@ func (r PostgresRepository) GetProductByID(ctx context.Context, id int64) (domai
 		return domain.Product{}, err
 	}
 
-	return mapProduct(&p), nil
+	return mapProduct(p.Product, p.AverageRating)
 }
 
 func (r PostgresRepository) ListProducts(ctx context.Context, offset int, limit int) ([]domain.Product, error) {
@@ -37,7 +38,12 @@ func (r PostgresRepository) ListProducts(ctx context.Context, offset int, limit 
 
 	result := make([]domain.Product, len(products))
 	for i, p := range products {
-		result[i] = mapProduct(&p)
+		r, err := mapProduct(p.Product, p.AverageRating)
+		if err != nil {
+			return nil, err
+		}
+
+		result[i] = r
 	}
 	return result, nil
 }
@@ -48,9 +54,12 @@ func (r PostgresRepository) CreateProduct(ctx context.Context, query CreateProdu
 		Description: query.Description,
 		PriceCents:  query.PriceCents,
 	})
+	if err != nil {
+		return domain.Product{}, err
+	}
 
-	product := mapProduct(&p)
-	return product, err
+	rating := pgtype.Numeric{} // no reviews for the fresh product
+	return mapProduct(p, rating)
 }
 
 func (r PostgresRepository) UpdateProduct(ctx context.Context, query UpdateProduct) (domain.Product, error) {
@@ -60,12 +69,11 @@ func (r PostgresRepository) UpdateProduct(ctx context.Context, query UpdateProdu
 	}
 
 	p, err := r.getQueries(ctx).UpdateProduct(ctx, dbQuery)
-	product := mapProduct(&p)
 	if errors.Is(err, sql.ErrNoRows) {
-		return product, domain.NewNotFoundError(ErrMsgReviewNotFound)
+		return domain.Product{}, domain.NewNotFoundError(ErrMsgReviewNotFound)
 	}
 
-	return product, err
+	return mapProduct(p.Product, p.AverageRating)
 }
 
 func (r PostgresRepository) DeleteProduct(ctx context.Context, id int64) error {

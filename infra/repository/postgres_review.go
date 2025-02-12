@@ -5,7 +5,10 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strconv"
+	"time"
 
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/spirifoxy/product-service/dbgen"
 	"github.com/spirifoxy/product-service/domain"
 )
@@ -75,18 +78,6 @@ func (r *PostgresRepository) CalculateProductRating(ctx context.Context, product
 	return rating, err
 }
 
-func (r *PostgresRepository) updateProductRating(ctx context.Context, productID int64) error {
-	rating, err := r.CalculateProductRating(ctx, productID)
-	if err != nil {
-		return err
-	}
-
-	// TODO update product rating
-	fmt.Printf("product %d rating: %f\n", productID, rating)
-
-	return nil
-}
-
 func (r PostgresRepository) UpdateReview(ctx context.Context, query UpdateReview) (domain.Review, error) {
 	dbQuery, err := editReviewQueryToDB(query)
 	if err != nil {
@@ -154,4 +145,27 @@ func (r PostgresRepository) DeleteReview(ctx context.Context, id int64) error {
 	}
 
 	return r.CommitTx(txCtx)
+}
+
+func (r *PostgresRepository) updateProductRating(ctx context.Context, productID int64) error {
+	rating, err := r.CalculateProductRating(ctx, productID)
+	if err != nil {
+		return err
+	}
+
+	var ratingNumeric pgtype.Numeric
+	if err := ratingNumeric.Scan(strconv.FormatFloat(rating, 'f', 2, 64)); err != nil {
+		return err
+	}
+	var updatedAt pgtype.Timestamp
+	if err := updatedAt.Scan(time.Now()); err != nil {
+		return err
+	}
+
+	err = r.getQueries(ctx).UpsertProductRating(ctx, dbgen.UpsertProductRatingParams{
+		ProductID:     productID,
+		AverageRating: ratingNumeric,
+		UpdatedAt:     updatedAt,
+	})
+	return err
 }

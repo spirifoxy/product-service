@@ -26,6 +26,6 @@ func productToGen(product domain.Product) _gen.Product {
 		Name:        product.Name,
 		Description: product.Description,
 		PriceCents:  product.PriceCents,
-		Rating:      777, // TODO
+		Rating:      float32(product.AverageRating),
 	}
 }

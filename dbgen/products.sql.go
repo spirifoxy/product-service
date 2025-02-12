@@ -52,29 +52,42 @@ func (q *Queries) DeleteProduct(ctx context.Context, id int64) error {
 }
 
 const getProductByID = `-- name: GetProductByID :one
-SELECT id, name, description, price_cents, created_at, updated_at FROM products
-WHERE id = $1
+SELECT 
+    p.id, p.name, p.description, p.price_cents, p.created_at, p.updated_at,
+    COALESCE(pr.average_rating, 0.0) as average_rating
+FROM products p
+LEFT JOIN product_ratings pr ON p.id = pr.product_id
+WHERE p.id = $1
 `
 
-func (q *Queries) GetProductByID(ctx context.Context, id int64) (Product, error) {
+type GetProductByIDRow struct {
+	Product       Product
+	AverageRating pgtype.Numeric
+}
+
+func (q *Queries) GetProductByID(ctx context.Context, id int64) (GetProductByIDRow, error) {
 	row := q.db.QueryRow(ctx, getProductByID, id)
-	var i Product
+	var i GetProductByIDRow
 	err := row.Scan(
-		&i.ID,
-		&i.Name,
-		&i.Description,
-		&i.PriceCents,
-		&i.CreatedAt,
-		&i.UpdatedAt,
+		&i.Product.ID,
+		&i.Product.Name,
+		&i.Product.Description,
+		&i.Product.PriceCents,
+		&i.Product.CreatedAt,
+		&i.Product.UpdatedAt,
+		&i.AverageRating,
 	)
 	return i, err
 }
 
 const listProducts = `-- name: ListProducts :many
-SELECT id, name, description, price_cents, created_at, updated_at FROM products
-ORDER BY id
-LIMIT $1
-OFFSET $2
+SELECT 
+    p.id, p.name, p.description, p.price_cents, p.created_at, p.updated_at,
+    COALESCE(pr.average_rating, 0.0) as average_rating
+FROM products p
+LEFT JOIN product_ratings pr ON p.id = pr.product_id
+ORDER BY p.id
+LIMIT $1 OFFSET $2
 `
 
 type ListProductsParams struct {
@@ -82,22 +95,28 @@ type ListProductsParams struct {
 	Offset int32
 }
 
-func (q *Queries) ListProducts(ctx context.Context, arg ListProductsParams) ([]Product, error) {
+type ListProductsRow struct {
+	Product       Product
+	AverageRating pgtype.Numeric
+}
+
+func (q *Queries) ListProducts(ctx context.Context, arg ListProductsParams) ([]ListProductsRow, error) {
 	rows, err := q.db.Query(ctx, listProducts, arg.Limit, arg.Offset)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []Product
+	var items []ListProductsRow
 	for rows.Next() {
-		var i Product
+		var i ListProductsRow
 		if err := rows.Scan(
-			&i.ID,
-			&i.Name,
-			&i.Description,
-			&i.PriceCents,
-			&i.CreatedAt,
-			&i.UpdatedAt,
+			&i.Product.ID,
+			&i.Product.Name,
+			&i.Product.Description,
+			&i.Product.PriceCents,
+			&i.Product.CreatedAt,
+			&i.Product.UpdatedAt,
+			&i.AverageRating,
 		); err != nil {
 			return nil, err
 		}
@@ -116,7 +135,10 @@ SET name = COALESCE($3, name),
     price_cents = COALESCE($5::bigint, price_cents),
     updated_at = $2
 WHERE id = $1
-RETURNING id, name, description, price_cents, created_at, updated_at
+RETURNING products.id, products.name, products.description, products.price_cents, products.created_at, products.updated_at,
+    (SELECT COALESCE(average_rating, 0.0)
+    FROM product_ratings pr
+    WHERE pr.product_id = products.id) as average_rating
 `
 
 type UpdateProductParams struct {
@@ -127,7 +149,12 @@ type UpdateProductParams struct {
 	PriceCents  pgtype.Int8
 }
 
-func (q *Queries) UpdateProduct(ctx context.Context, arg UpdateProductParams) (Product, error) {
+type UpdateProductRow struct {
+	Product       Product
+	AverageRating pgtype.Numeric
+}
+
+func (q *Queries) UpdateProduct(ctx context.Context, arg UpdateProductParams) (UpdateProductRow, error) {
 	row := q.db.QueryRow(ctx, updateProduct,
 		arg.ID,
 		arg.UpdatedAt,
@@ -135,14 +162,15 @@ func (q *Queries) UpdateProduct(ctx context.Context, arg UpdateProductParams) (P
 		arg.Description,
 		arg.PriceCents,
 	)
-	var i Product
+	var i UpdateProductRow
 	err := row.Scan(
-		&i.ID,
-		&i.Name,
-		&i.Description,
-		&i.PriceCents,
-		&i.CreatedAt,
-		&i.UpdatedAt,
+		&i.Product.ID,
+		&i.Product.Name,
+		&i.Product.Description,
+		&i.Product.PriceCents,
+		&i.Product.CreatedAt,
+		&i.Product.UpdatedAt,
+		&i.AverageRating,
 	)
 	return i, err
 }

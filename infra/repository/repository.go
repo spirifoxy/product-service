@@ -63,3 +63,8 @@ type UpdateReview struct {
 	Rating    *uint8
 	UpdatedAt time.Time
 }
+
+type RatingRepository interface {
+	UpdateAverageRating(ctx context.Context, productID int64, rating float64) error
+	GetAverageRating(ctx context.Context, productID int64) (float64, error)
+}
