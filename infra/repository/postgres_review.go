@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"fmt"
 	"strconv"
 	"time"
 
@@ -41,12 +40,7 @@ func (r PostgresRepository) CreateReview(ctx context.Context, query CreateReview
 		return domain.Review{}, err
 	}
 
-	defer func() {
-		err := r.RollbackTx(txCtx)
-		if err != nil {
-			fmt.Println(err)
-		}
-	}()
+	defer r.RollbackTx(txCtx)
 
 	qtx := r.getQueries(txCtx)
 	dbReview, err := qtx.CreateReview(ctx, dbgen.CreateReviewParams{
@@ -88,12 +82,7 @@ func (r PostgresRepository) UpdateReview(ctx context.Context, query UpdateReview
 	if err != nil {
 		return domain.Review{}, err
 	}
-	defer func() {
-		err := r.RollbackTx(txCtx)
-		if err != nil {
-			fmt.Println(err)
-		}
-	}()
+	defer r.RollbackTx(txCtx)
 
 	qtx := r.getQueries(txCtx)
 	dbReview, err := qtx.UpdateReview(ctx, dbQuery)
@@ -118,33 +107,34 @@ func (r PostgresRepository) UpdateReview(ctx context.Context, query UpdateReview
 	return review, err
 }
 
-func (r PostgresRepository) DeleteReview(ctx context.Context, id int64) error {
+func (r PostgresRepository) DeleteReview(ctx context.Context, id int64) (domain.Review, error) {
 	txCtx, err := r.BeginTx(ctx)
 	if err != nil {
-		return err
+		return domain.Review{}, err
 	}
-	defer func() {
-		err := r.RollbackTx(txCtx)
-		if err != nil {
-			fmt.Println(err)
-		}
-	}()
+	defer r.RollbackTx(txCtx)
 
 	qtx := r.getQueries(txCtx)
 	dbReview, err := qtx.DeleteReview(ctx, id)
 	if errors.Is(err, sql.ErrNoRows) {
-		return domain.NewNotFoundError(ErrMsgReviewNotFound)
+		return domain.Review{}, domain.NewNotFoundError(ErrMsgReviewNotFound)
 	}
 	if err != nil {
-		return err
+		return domain.Review{}, err
 	}
 
 	err = r.updateProductRating(txCtx, dbReview.ProductID)
 	if err != nil {
-		return err
+		return domain.Review{}, err
 	}
 
-	return r.CommitTx(txCtx)
+	err = r.CommitTx(txCtx)
+	if err != nil {
+		return domain.Review{}, err
+	}
+
+	review := mapReview(&dbReview)
+	return review, err
 }
 
 func (r *PostgresRepository) updateProductRating(ctx context.Context, productID int64) error {

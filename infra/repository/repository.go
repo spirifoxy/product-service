@@ -42,7 +42,7 @@ type ReviewRepository interface {
 	CreateReview(ctx context.Context, query CreateReview) (domain.Review, error)
 	CalculateProductRating(ctx context.Context, productID int64) (float64, error)
 	UpdateReview(ctx context.Context, query UpdateReview) (domain.Review, error)
-	DeleteReview(ctx context.Context, id int64) error
+	DeleteReview(ctx context.Context, id int64) (domain.Review, error)
 }
 
 type CreateReview struct {

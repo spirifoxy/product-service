@@ -9,14 +9,17 @@ import (
 )
 
 type ReviewService struct {
-	reviewRepo repository.ReviewRepository
+	reviewRepo          repository.ReviewRepository
+	notificationService domain.NotificationService
 }
 
 func NewReviewService(
 	reviewRepo repository.ReviewRepository,
-) *ReviewService {
+	notificationService domain.NotificationService,
+) domain.ReviewService {
 	return &ReviewService{
-		reviewRepo: reviewRepo,
+		reviewRepo:          reviewRepo,
+		notificationService: notificationService,
 	}
 }
 
@@ -31,7 +34,7 @@ func (s *ReviewService) ListReviews(ctx context.Context, productID int64, offset
 
 func (s *ReviewService) CreateReview(ctx context.Context, query domain.CreateReviewQuery) (domain.Review, error) {
 	now := time.Now()
-	return s.reviewRepo.CreateReview(ctx, repository.CreateReview{
+	review, err := s.reviewRepo.CreateReview(ctx, repository.CreateReview{
 		ProductID: query.ProductID,
 		FirstName: query.FirstName,
 		LastName:  query.LastName,
@@ -40,6 +43,16 @@ func (s *ReviewService) CreateReview(ctx context.Context, query domain.CreateRev
 		CreatedAt: now,
 		UpdatedAt: now,
 	})
+	if err != nil {
+		return review, err
+	}
+
+	err = s.notificationService.PublishReviewEvent(
+		ctx,
+		domain.EventTypeReviewCreated,
+		review,
+	)
+	return review, err
 }
 
 func (s *ReviewService) UpdateReview(ctx context.Context, query domain.UpdateReviewQuery) (domain.Review, error) {
@@ -47,7 +60,7 @@ func (s *ReviewService) UpdateReview(ctx context.Context, query domain.UpdateRev
 		return domain.Review{}, domain.NewValidationError("need to provide at least one field")
 	}
 
-	return s.reviewRepo.UpdateReview(ctx, repository.UpdateReview{
+	review, err := s.reviewRepo.UpdateReview(ctx, repository.UpdateReview{
 		ID:        query.ID,
 		FirstName: query.FirstName,
 		LastName:  query.LastName,
@@ -55,8 +68,29 @@ func (s *ReviewService) UpdateReview(ctx context.Context, query domain.UpdateRev
 		Rating:    query.Rating,
 		UpdatedAt: time.Now(),
 	})
+
+	if err != nil {
+		return review, err
+	}
+
+	err = s.notificationService.PublishReviewEvent(
+		ctx,
+		domain.EventTypeReviewUpdated,
+		review,
+	)
+	return review, err
 }
 
 func (s *ReviewService) DeleteReview(ctx context.Context, id int64) error {
-	return s.reviewRepo.DeleteReview(ctx, id)
+	review, err := s.reviewRepo.DeleteReview(ctx, id)
+	if err != nil {
+		return err
+	}
+
+	err = s.notificationService.PublishReviewEvent(
+		ctx,
+		domain.EventTypeReviewDeleted,
+		review,
+	)
+	return err
 }

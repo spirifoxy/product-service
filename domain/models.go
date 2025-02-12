@@ -2,6 +2,14 @@ package domain
 
 import "time"
 
+type EventType string
+
+const (
+	EventTypeReviewCreated EventType = "review_created"
+	EventTypeReviewUpdated EventType = "review_updated"
+	EventTypeReviewDeleted EventType = "review_deleted"
+)
+
 type Product struct {
 	ID            int64
 	Name          string

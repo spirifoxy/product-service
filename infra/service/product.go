@@ -14,7 +14,7 @@ type ProductService struct {
 
 func NewProductService(
 	productRepo repository.ProductRepository,
-) *ProductService {
+) domain.ProductService {
 	return &ProductService{
 		productRepo: productRepo,
 	}

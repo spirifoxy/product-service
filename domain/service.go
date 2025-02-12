@@ -45,3 +45,7 @@ type UpdateReviewQuery struct {
 	Text      *string
 	Rating    *uint8
 }
+
+type NotificationService interface {
+	PublishReviewEvent(ctx context.Context, eventType EventType, review Review) error
+}

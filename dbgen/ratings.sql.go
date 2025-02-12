@@ -12,7 +12,6 @@ import (
 )
 
 const upsertProductRating = `-- name: UpsertProductRating :exec
-
 INSERT INTO product_ratings (
     product_id,
     average_rating,
@@ -30,9 +29,6 @@ type UpsertProductRatingParams struct {
 	UpdatedAt     pgtype.Timestamp
 }
 
-// -- name: GetProductRating :one
-// SELECT * FROM product_ratings
-// WHERE product_id = $1;
 func (q *Queries) UpsertProductRating(ctx context.Context, arg UpsertProductRatingParams) error {
 	_, err := q.db.Exec(ctx, upsertProductRating, arg.ProductID, arg.AverageRating, arg.UpdatedAt)
 	return err
