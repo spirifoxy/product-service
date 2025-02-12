@@ -2,10 +2,12 @@ package repository
 
 import (
 	"context"
+	"errors"
 	"fmt"
-	"os"
+	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/spirifoxy/product-service/dbgen"
 )
 
@@ -18,34 +20,37 @@ type txHolder struct {
 
 type PostgresRepository struct {
 	queries *dbgen.Queries
-	conn    *pgx.Conn
+	pool    *pgxpool.Pool
 }
 
-func NewPostgresRepository(url string) *PostgresRepository {
-	conn, err := pgx.Connect(context.Background(), url)
+func NewPostgresRepository(url string) (*PostgresRepository, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	pool, err := pgxpool.New(ctx, url)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "unable to connect to database: %v\n", err)
-		os.Exit(1)
+		return nil, fmt.Errorf("unable to create connection pool: %w", err)
 	}
 
 	return &PostgresRepository{
-		queries: dbgen.New(conn),
-		conn:    conn,
-	}
+		queries: dbgen.New(pool),
+		pool:    pool,
+	}, nil
 }
 
 var _ ProductRepository = PostgresRepository{}
 
-func (r PostgresRepository) Shutdown() error {
-	if err := r.conn.Close(context.Background()); err != nil {
-		return fmt.Errorf("failed to close connection: %w", err)
-	}
+func (r PostgresRepository) GetConn() *pgxpool.Pool {
+	return r.pool
+}
 
+func (r PostgresRepository) Shutdown() error {
+	r.pool.Close()
 	return nil
 }
 
 func (r PostgresRepository) BeginTx(ctx context.Context) (context.Context, error) {
-	tx, err := r.conn.Begin(ctx)
+	tx, err := r.pool.Begin(ctx)
 	if err != nil {
 		return ctx, fmt.Errorf("failed to begin transaction: %w", err)
 	}
@@ -77,7 +82,7 @@ func (r PostgresRepository) RollbackTx(ctx context.Context) error {
 
 	txData := v.(txHolder)
 	err := txData.tx.Rollback(ctx)
-	if err != nil {
+	if err != nil && !errors.Is(err, pgx.ErrTxClosed) {
 		return fmt.Errorf("failed to rollback transaction: %w", err)
 	}
 

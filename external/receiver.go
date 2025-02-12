@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log"
 	"sync"
 
 	"github.com/go-redis/redis"
@@ -35,7 +36,7 @@ func (s *ReceiverService) Subscribe(ctx context.Context, channelPattern string) 
 		for msg := range s.pubsub.Channel() {
 			var event service.NotificationEvent
 			if err := json.Unmarshal([]byte(msg.Payload), &event); err != nil {
-				fmt.Printf("error unmarshaling message: %v", err)
+				log.Printf("error unmarshaling message: %v", err)
 				continue
 			}
 
@@ -44,13 +45,13 @@ func (s *ReceiverService) Subscribe(ctx context.Context, channelPattern string) 
 			s.mux.RUnlock()
 
 			if !exists {
-				fmt.Printf("no handlers registered for event type: %s", event.Type)
+				log.Printf("no handlers registered for event type: %s", event.Type)
 				continue
 			}
 
 			for _, handler := range handlers {
 				if err := handler(ctx, event); err != nil {
-					fmt.Printf("error handling message: %v", err)
+					log.Printf("error handling message: %v", err)
 				}
 			}
 		}
@@ -76,18 +77,18 @@ func (s *ReceiverService) RegisterHandler(eventType domain.EventType, handler Me
 }
 
 func CreateEventHandler(_ context.Context, event service.NotificationEvent) error {
-	fmt.Printf("received create event: ProductID=%d, Text=%s",
+	log.Printf("received create event: ProductID=%d, Text=%s",
 		event.ProductID, event.Review.Text)
 	return nil
 }
 
 func UpdateEventHandler(_ context.Context, event service.NotificationEvent) error {
-	fmt.Printf("received update event: ProductID=%d, Text=%s",
+	log.Printf("received update event: ProductID=%d, Text=%s",
 		event.ProductID, event.Review.Text)
 	return nil
 }
 
 func DeleteEventHandler(_ context.Context, event service.NotificationEvent) error {
-	fmt.Printf("received delete event: ProductID=%d", event.ProductID)
+	log.Printf("received delete event: ProductID=%d", event.ProductID)
 	return nil
 }

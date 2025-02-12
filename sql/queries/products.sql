@@ -36,6 +36,6 @@ RETURNING sqlc.embed(products),
     FROM product_ratings pr
     WHERE pr.product_id = products.id) as average_rating;
 
--- name: DeleteProduct :exec
+-- name: DeleteProduct :execrows
 DELETE FROM products
 WHERE id = $1;

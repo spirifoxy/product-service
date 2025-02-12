@@ -30,6 +30,21 @@ downv:
 lint:
 	golangci-lint run
 
+# Run unit tests
+.PHONY: test-unit
+test-unit:
+	go test -short ./...
+
+# Run integration tests
+.PHONY: test-integration
+test-integration:
+	go test ./integration/... -v
+
+# Run all tests
+.PHONY: test
+test:
+	go test ./...
+
 # Create a new migration
 .PHONY: migrate-create
 migrate-create:

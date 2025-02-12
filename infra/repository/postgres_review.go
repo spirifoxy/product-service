@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"log"
 	"strconv"
 	"time"
 
@@ -42,9 +43,8 @@ func (r PostgresRepository) CreateReview(ctx context.Context, query CreateReview
 	}
 
 	defer func() {
-		err := r.RollbackTx(txCtx)
-		if err != nil {
-			fmt.Println(err)
+		if err := r.RollbackTx(txCtx); err != nil {
+			log.Printf("failed to rollback transaction: %v\n", err)
 		}
 	}()
 
@@ -92,9 +92,8 @@ func (r PostgresRepository) UpdateReview(ctx context.Context, query UpdateReview
 		return domain.Review{}, fmt.Errorf("failed to begin transaction: %w", err)
 	}
 	defer func() {
-		err := r.RollbackTx(txCtx)
-		if err != nil {
-			fmt.Println(err)
+		if err := r.RollbackTx(txCtx); err != nil {
+			log.Printf("failed to rollback transaction: %v\n", err)
 		}
 	}()
 
@@ -127,9 +126,8 @@ func (r PostgresRepository) DeleteReview(ctx context.Context, id int64) (domain.
 		return domain.Review{}, fmt.Errorf("failed to begin transaction: %w", err)
 	}
 	defer func() {
-		err := r.RollbackTx(txCtx)
-		if err != nil {
-			fmt.Println(err)
+		if err := r.RollbackTx(txCtx); err != nil {
+			log.Printf("failed to rollback transaction: %v\n", err)
 		}
 	}()
 
@@ -176,5 +174,8 @@ func (r PostgresRepository) updateProductRating(ctx context.Context, productID i
 		AverageRating: ratingNumeric,
 		UpdatedAt:     updatedAt,
 	})
-	return fmt.Errorf("failed to upsert product rating: %w", err)
+	if err != nil {
+		return fmt.Errorf("failed to upsert product rating: %w", err)
+	}
+	return nil
 }

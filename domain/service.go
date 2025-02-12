@@ -49,3 +49,12 @@ type UpdateReviewQuery struct {
 type NotificationService interface {
 	PublishReviewEvent(ctx context.Context, eventType EventType, review Review) error
 }
+
+type CacheService interface {
+	CacheProduct(ctx context.Context, product Product) error
+	GetCachedProduct(ctx context.Context, id int64) (*Product, error)
+	InvalidateProduct(ctx context.Context, id int64) error
+	CacheReviews(ctx context.Context, productID int64, reviews []Review) error
+	GetCachedReviews(ctx context.Context, productID int64) ([]Review, error)
+	InvalidateReviews(ctx context.Context, productID int64) error
+}

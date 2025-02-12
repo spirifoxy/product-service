@@ -17,7 +17,7 @@ INSERT INTO reviews (
 ) RETURNING *;
 
 -- name: CalculateProductRating :one
-SELECT AVG(rating) as average_rating
+SELECT COALESCE(AVG(rating), 0.0)::float8 as average_rating
 FROM reviews
 WHERE product_id = $1;
 

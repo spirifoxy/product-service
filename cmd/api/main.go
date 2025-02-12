@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"log"
 	"os"
 
 	"github.com/go-redis/redis"
@@ -43,23 +44,28 @@ func main() {
 	})
 	receiver := receiverServiceSimulation(redisClient)
 
-	postgresRepo := repository.NewPostgresRepository(dbURL)
+	postgresRepo, err := repository.NewPostgresRepository(dbURL)
+	if err != nil {
+		log.Println(err)
+		os.Exit(1)
+	}
 	defer func() {
 		err := postgresRepo.Shutdown()
 		if err != nil {
-			fmt.Println(err)
+			log.Println(err)
 		}
 
 		err = receiver.Unsubscribe()
 		if err != nil {
-			fmt.Println(err)
+			log.Println(err)
 		}
 	}()
 
+	cacheService := service.NewCacheService(redisClient)
 	notificationService := service.NewNotificationService(redisClient, ReviewChannelPrefix)
 
-	productService := service.NewProductService(postgresRepo)
-	reviewService := service.NewReviewService(postgresRepo, notificationService)
+	productService := service.NewProductService(postgresRepo, cacheService)
+	reviewService := service.NewReviewService(postgresRepo, notificationService, cacheService)
 
 	controllers := []api.GenController{
 		v1.NewController(e, productService, reviewService),
@@ -69,7 +75,7 @@ func main() {
 		ctrl.Register()
 	}
 
-	port := getEnv("PORT", "8080")
+	port := getEnv("PORT", "8081")
 	e.Logger.Fatal(e.Start(":" + port))
 }
 
@@ -89,7 +95,7 @@ func receiverServiceSimulation(redisClient *redis.Client) *external.ReceiverServ
 	ctx := context.Background()
 	err := receiver.Subscribe(ctx, ReviewChannelPrefix+":*")
 	if err != nil {
-		fmt.Println(err)
+		log.Println(err)
 	}
 	return receiver
 }

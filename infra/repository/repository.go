@@ -7,12 +7,6 @@ import (
 	"github.com/spirifoxy/product-service/domain"
 )
 
-// type TxManager interface {
-// 	BeginTx(ctx context.Context) (context.Context, error)
-// 	CommitTx(ctx context.Context) error
-// 	RollbackTx(ctx context.Context) error
-// }
-
 type ProductRepository interface {
 	GetProductByID(ctx context.Context, id int64) (domain.Product, error)
 	ListProducts(ctx context.Context, offset, limit int32) ([]domain.Product, error)

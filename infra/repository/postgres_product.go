@@ -78,10 +78,13 @@ func (r PostgresRepository) UpdateProduct(ctx context.Context, query UpdateProdu
 }
 
 func (r PostgresRepository) DeleteProduct(ctx context.Context, id int64) error {
-	err := r.getQueries(ctx).DeleteProduct(ctx, id)
-	if errors.Is(err, sql.ErrNoRows) {
-		return domain.NewNotFoundError(ErrMsgReviewNotFound)
+	affected, err := r.getQueries(ctx).DeleteProduct(ctx, id)
+	if err != nil {
+		return fmt.Errorf("failed to delete product: %w", err)
+	}
+	if affected == 0 {
+		return domain.NewNotFoundError(ErrMsgProductNotFound)
 	}
 
-	return fmt.Errorf("failed to delete product: %w", err)
+	return nil
 }
